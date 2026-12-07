@@ -103,6 +103,17 @@ class TestRenderer(unittest.TestCase):
         self.assertTrue(png.startswith(b"\x89PNG"))
         self.assertIn(b"IHDR", png[:32])
 
+    def test_palette_name_renders_like_its_colour(self):
+        hexed = base_scene()
+        hexed["world"]["ground"]["color"] = "#224422"
+        named = base_scene(palette={"grass": "#224422"})
+        named["world"]["ground"]["color"] = "grass"
+        d1, _, _ = build(hexed)
+        d2, _, _ = build(named)
+        f1 = bytes(render.Renderer(scenemod.Scene(d1), d1).render(1.5).rgb)
+        f2 = bytes(render.Renderer(scenemod.Scene(d2), d2).render(1.5).rgb)
+        self.assertEqual(f1, f2)
+
     def test_bbmodel_export_is_readable(self):
         data, sc, _ = build(base_scene())
         out = os.path.join(ROOT, "output", "test_export.bbmodel")

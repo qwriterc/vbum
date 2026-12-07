@@ -342,7 +342,7 @@ class Renderer:
         if sun:
             col = sun.get("color", "#fff6c8")
             from .texture import parse_color
-            c = parse_color(col)
+            c = parse_color(col, self.scene.palette)
             az = math.radians(float(sun.get("azimuth", 120)))
             el = math.radians(float(sun.get("elevation", 48)))
             d = (math.sin(az) * math.cos(el), math.sin(el), math.cos(az) * math.cos(el))
@@ -376,7 +376,8 @@ class Renderer:
         if not text:
             return
         from .text import draw_text_layer
-        draw_text_layer(target or self.target, text, self.width, self.height)
+        draw_text_layer(target or self.target, text, self.width, self.height,
+                        self.scene.palette)
 
 
 # patch raster for ground colour and shadow blend

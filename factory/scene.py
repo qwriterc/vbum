@@ -30,9 +30,9 @@ class Part:
 
 
 class Model:
-    def __init__(self, name):
+    def __init__(self, name, palette=None):
         self.name = name
-        self.atlas = Atlas()
+        self.atlas = Atlas(palette=palette)
         self.bone_names = []
         self.bone_parent = []
         self.bone_pivot = []
@@ -63,8 +63,8 @@ class Model:
         return max(p.hi[1] for p in self.parts) / 16.0
 
 
-def build_model(name, definition):
-    m = Model(name)
+def build_model(name, definition, palette=None):
+    m = Model(name, palette)
     if not isinstance(definition, dict):
         raise ValueError("model %r must be an object" % name)
     bones = definition.get("bones") or []
@@ -168,7 +168,8 @@ class Scene:
         self.duration = float(meta.get("duration", 8))
         self.seed = int(meta.get("seed", 1))
         self.loop = bool(meta.get("loop", True))
-        self.palette = {k: parse_color(v) for k, v in (data.get("palette") or {}).items()}
+        raw_palette = data.get("palette") or {}
+        self.palette = {k: parse_color(v, raw_palette) for k, v in raw_palette.items()}
 
         self.models = {}
         self.actors = []
@@ -186,7 +187,7 @@ class Scene:
         data = self.data
         declared = data.get("models") or {}
         for name, d in declared.items():
-            self.models[name] = build_model(name, d)
+            self.models[name] = build_model(name, d, self.palette)
 
         for a in data.get("actors") or []:
             model_name = a.get("model") or "humanoid_basic"
@@ -221,15 +222,15 @@ class Scene:
         definition = presets.resolve_model(name)
         if definition is None:
             raise KeyError("unknown model %r (not declared in `models`, not in the library)" % name)
-        m = build_model(name, definition)
+        m = build_model(name, definition, self.palette)
         self.models[name] = m
         return m
 
     def _build_ground(self):
         cfg = self.ground or {}
         pattern = cfg.get("pattern", "grass")
-        c1 = parse_color(cfg.get("color") or "#6a8f3a")
-        c2 = parse_color(cfg.get("color2") or "#5d7f33")
+        c1 = parse_color(cfg.get("color") or "#6a8f3a", self.palette)
+        c2 = parse_color(cfg.get("color2") or "#5d7f33", self.palette)
         tile = float(cfg.get("tile", 1.0))
         size = float(cfg.get("size", 40))
         step = 4.0
@@ -248,9 +249,9 @@ class Scene:
     def _resolve_sky(self):
         cfg = self.sky or {}
         base = presets.skies().get(cfg.get("preset", "day_clear")) or presets.skies()["day_clear"]
-        top = parse_color(cfg.get("top") or base.get("top", "#4a8fd8"))
-        horizon = parse_color(cfg.get("horizon") or base.get("horizon", "#bfe0f5"))
-        bottom = parse_color(cfg.get("bottom") or base.get("bottom", "#a9cfe8"))
+        top = parse_color(cfg.get("top") or base.get("top", "#4a8fd8"), self.palette)
+        horizon = parse_color(cfg.get("horizon") or base.get("horizon", "#bfe0f5"), self.palette)
+        bottom = parse_color(cfg.get("bottom") or base.get("bottom", "#a9cfe8"), self.palette)
         stars = base.get("stars", False)
         if cfg.get("stars") is not None:
             stars = bool(cfg.get("stars"))

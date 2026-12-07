@@ -13,9 +13,10 @@ class AtlasFull(Exception):
 class Atlas:
     """A square texture atlas holding 16x16 cells for named paint regions."""
 
-    def __init__(self, size=64, cell=CELL):
+    def __init__(self, size=64, cell=CELL, palette=None):
         self.size = size
         self.cell = cell
+        self.palette = palette
         self.data = bytearray(size * size * 3)
         self.cols = size // cell
         self.used = 0
@@ -37,7 +38,7 @@ class Atlas:
         new_size = self.size * 2
         if new_size > ATLAS_SIZES[-1]:
             raise AtlasFull("texture atlas cannot grow past %d" % ATLAS_SIZES[-1])
-        new = Atlas(new_size, self.cell)
+        new = Atlas(new_size, self.cell, self.palette)
         new.rects = dict(self.rects)
         new.used = self.used
         # copy old pixels into the same cell grid origin
@@ -64,7 +65,7 @@ class Atlas:
 
     def paint_region(self, rect, paint):
         x0, y0, x1, y1 = rect
-        base = parse_color(paint.get("color", "#808080"))
+        base = parse_color(paint.get("color", "#808080"), self.palette)
         for y in range(y0, y1):
             row = (y * self.size + x0) * 3
             for x in range(x0, x1):
@@ -73,7 +74,7 @@ class Atlas:
                 self.data[p + 1] = base[1]
                 self.data[p + 2] = base[2]
         for r in paint.get("rects", []) or []:
-            col = parse_color(r.get("color", "#ffffff"))
+            col = parse_color(r.get("color", "#ffffff"), self.palette)
             rx = int(r.get("x", 0))
             ry = int(r.get("y", 0))
             rw = max(1, int(r.get("w", 1)))
@@ -92,7 +93,7 @@ class Atlas:
             x, y = int(px[0]), int(px[1])
             if x < 0 or y < 0 or x >= (x1 - x0) or y >= (y1 - y0):
                 continue
-            col = parse_color(px[2])
+            col = parse_color(px[2], self.palette)
             p = ((y0 + y) * self.size + x0 + x) * 3
             self.data[p] = col[0]
             self.data[p + 1] = col[1]
@@ -106,11 +107,28 @@ class Atlas:
                 (r[2] - eps) / s, (r[3] - eps) / s)
 
 
-def parse_color(c):
-    """'#rrggbb' or [r,g,b] -> (r,g,b) ints 0..255."""
+def parse_color(c, palette=None, _seen=None):
+    """'#rrggbb', [r,g,b], or a palette name -> (r,g,b) ints 0..255.
+
+    A palette name may be written plainly or with a leading '$'; the palette is
+    the scene's `palette` map, which the scene guide says may be used anywhere
+    a colour is accepted.
+    """
     if isinstance(c, (list, tuple)):
         return (int(c[0]) & 255, int(c[1]) & 255, int(c[2]) & 255)
-    if not isinstance(c, str) or not c.startswith("#"):
+    if isinstance(c, str) and not c.startswith("#"):
+        wanted = c[1:] if c.startswith("$") else c
+        if palette and wanted in palette:
+            seen = set(_seen or ())
+            if wanted in seen:
+                raise ValueError("palette colour %r refers to itself" % (wanted,))
+            seen.add(wanted)
+            return parse_color(palette[wanted], palette, seen)
+        if palette:
+            raise ValueError("unknown palette colour %r (known: %s)"
+                             % (c, ", ".join(sorted(palette)) or "none"))
+        raise ValueError("bad colour %r: use #rrggbb" % (c,))
+    if not isinstance(c, str):
         raise ValueError("bad colour %r: use #rrggbb" % (c,))
     h = c[1:]
     if len(h) == 3:

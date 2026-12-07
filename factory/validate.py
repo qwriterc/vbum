@@ -10,6 +10,7 @@ MISSING = object()
 
 
 def validate(data, raw, report, base_dir="."):
+    report.palette = data.get("palette") or {}
     _walk(SCHEMA, data, "", report)
     _semantic(data, raw, report, base_dir)
 
@@ -110,13 +111,18 @@ def _leaf(spec, value, p, report):
                 isinstance(x, bool) or not isinstance(x, (int, float)) for x in value):
             report.error("type", p, "expected %d numbers" % n, "المطلوب %d أعداد" % n)
     elif t == "color":
-        if isinstance(value, str) and value.startswith("$"):
-            return
+        palette = getattr(report, "palette", None)
         try:
-            parse_color(value)
+            parse_color(value, palette)
         except (ValueError, TypeError, IndexError):
-            report.error("color", p, "bad colour %r, use #rrggbb" % (value,),
-                         "لون غير صالح %r، استعمل #rrggbb" % (value,))
+            if palette:
+                known = ", ".join(sorted(palette))
+                msg = "bad colour %r, use #rrggbb or a palette name (known: %s)" % (value, known)
+                msg_ar = "لون غير صالح %r، استعمل #rrggbb أو اسمًا من palette (%s)" % (value, known)
+            else:
+                msg = "bad colour %r, use #rrggbb" % (value,)
+                msg_ar = "لون غير صالح %r، استعمل #rrggbb" % (value,)
+            report.error("color", p, msg, msg_ar)
     elif t == "enum":
         if value not in spec["values"]:
             report.error("enum", p, "%r is not one of %s" % (value, ", ".join(spec["values"])),

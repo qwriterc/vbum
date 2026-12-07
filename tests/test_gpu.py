@@ -1,16 +1,16 @@
-"""GPU backend parity: the torch rasteriser must match the pure-Python one."""
+"""GPU backend parity: the torch rasteriser must match the pure-Python one.
+
+torch is a hard requirement here: the tests compare both backends pixel by
+pixel, so a missing torch fails instead of quietly skipping the comparison.
+"""
 
 import unittest
 
+import torch
+
 from factory import gpu, raster
 
-try:
-    import torch
-except ImportError:
-    torch = None
 
-
-@unittest.skipIf(torch is None, "torch is not installed")
 class RasterParityTest(unittest.TestCase):
     def target(self, w, h, bg):
         cpu = raster.Target(w, h)

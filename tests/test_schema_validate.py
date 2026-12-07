@@ -102,6 +102,22 @@ class TestValidate(unittest.TestCase):
         rep = self._run(data)
         self.assertIn("color", {i["code"] for i in rep.items})
 
+    def test_palette_names_are_colours(self):
+        # SCENE_GUIDE.md: palette names may be used "anywhere a colour is accepted".
+        data = base_scene(palette={"grass": "#224422"})
+        data["world"]["ground"]["color"] = "grass"
+        self.assertTrue(self._run(data).ok())
+        data["world"]["ground"]["color"] = "$grass"
+        self.assertTrue(self._run(data).ok())
+
+    def test_unknown_palette_name_is_refused(self):
+        data = base_scene(palette={"grass": "#224422"})
+        data["world"]["ground"]["color"] = "moss"
+        rep = self._run(data)
+        self.assertIn(("color", "world.ground.color"),
+                      {(i["code"], i["path"]) for i in rep.items})
+        self.assertIn("grass", rep.render())
+
     def test_very_short_duration_is_refused(self):
         data = base_scene()
         data["meta"]["duration"] = 2

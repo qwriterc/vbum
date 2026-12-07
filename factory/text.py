@@ -118,9 +118,9 @@ def fit_scale(text, max_width, cap=6):
     return max(1, min(cap, fit))
 
 
-def draw_text_layer(target, cfg, width, height):
+def draw_text_layer(target, cfg, width, height, palette=None):
     from .texture import parse_color
-    color = parse_color(cfg.get("color") or "#ffffff")
+    color = parse_color(cfg.get("color") or "#ffffff", palette)
     shadow = bool(cfg.get("shadow", True))
     title = cfg.get("title")
     subtitle = cfg.get("subtitle")

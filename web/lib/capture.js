@@ -30,12 +30,20 @@ export function encodeWav(inter, sampleRate) {
   return { blob: new Blob([buf], { type: 'audio/wav' }), peak, gain };
 }
 
+export function glRenderer(canvas) {
+  const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+  if (!gl) return 'no webgl';
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+}
+
 export async function captureAll({ api, style, config, post, onProgress }) {
   const fps = config.fps;
   const total = Math.round(api.duration * fps);
-  await post('/meta', { total, width: api.width, height: api.height, fps, duration: api.duration });
-
   const canvas = document.getElementById('frame');
+  const renderer = glRenderer(canvas);
+  await post('/meta', { total, width: api.width, height: api.height, fps, duration: api.duration, renderer });
+
   const inflight = Math.max(2, Math.min(8, Math.round(600 / (api.width || 1080))));
   let sent = 0;
   let failed = null;

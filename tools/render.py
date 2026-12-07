@@ -24,6 +24,34 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME_NAMES = ("chromium", "chromium-browser", "google-chrome", "chrome",
                 "google-chrome-stable", "/usr/bin/chromium")
 
+# Chromium draws WebGL through ANGLE; these are the ways to hand it the GPU,
+# tried in order until one reports a hardware renderer.
+BASE_FLAGS = ["--headless=new", "--hide-scrollbars", "--no-sandbox",
+              "--disable-dev-shm-usage", "--mute-audio", "--enable-gpu",
+              "--ignore-gpu-blocklist", "--enable-gpu-rasterization",
+              "--enable-zero-copy"]
+GPU_FLAGS = [
+    ["--use-gl=angle", "--use-angle=gl-egl"],
+    ["--use-gl=egl"],
+    ["--use-gl=angle", "--use-angle=vulkan",
+     "--enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE"],
+]
+SOFTWARE_GL = ("swiftshader", "llvmpipe", "softpipe", "software", "mesa offscreen")
+
+
+def is_software(renderer):
+    return any(tag in renderer.lower() for tag in SOFTWARE_GL)
+
+
+def stop(proc):
+    if proc is None:
+        return
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
 
 def find_chrome():
     env = os.environ.get("CHROME")
@@ -57,7 +85,16 @@ class State:
         self.written = 0
         self.done = threading.Event()
         self.error = None
+        self.renderer = None
         self.audio_path = os.path.join(frames_dir, "audio.wav")
+
+    def reset(self):
+        self.total = None
+        self.written = 0
+        self.renderer = None
+        self.error = None
+        self.done.clear()
+        os.makedirs(self.frames_dir, exist_ok=True)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -90,6 +127,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/meta":
                 meta = json.loads(self._body() or b"{}")
                 state.total = int(meta.get("total") or 0)
+                state.renderer = str(meta.get("renderer") or "")
                 with open(os.path.join(state.frames_dir, "meta.json"), "w") as fh:
                     json.dump(meta, fh)
             elif path.startswith("/frame/"):
@@ -139,6 +177,39 @@ def encode(ffmpeg, frames_dir, fps, audio, out_path):
     return cmd
 
 
+def capture_with_gpu(chrome, url, config, state, args):
+    """Run Chromium on GPU flags only; the first one that draws on hardware wins."""
+    tried = []
+    attempts = [["--disable-gpu"]] if args.software else GPU_FLAGS
+    for flags in attempts:
+        state.reset()
+        shutil.rmtree(state.frames_dir, ignore_errors=True)
+        os.makedirs(state.frames_dir, exist_ok=True)
+        proc = subprocess.Popen(
+            [chrome] + BASE_FLAGS + flags +
+            ["--window-size=%d,%d" % (config["width"], config["height"]), url],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        probe_end = time.time() + 20
+        while state.renderer is None and state.error is None and time.time() < probe_end:
+            time.sleep(0.2)
+        if not args.software and (state.error or not state.renderer or is_software(state.renderer)):
+            tried.append(state.renderer or state.error or "no answer")
+            stop(proc)
+            continue
+        print("gpu: " + state.renderer, flush=True)
+        deadline = time.time() + args.timeout
+        while not state.done.is_set() and not state.error and time.time() < deadline:
+            time.sleep(0.2)
+        stop(proc)
+        if state.error:
+            return False, "capture failed: " + state.error
+        if not state.done.is_set():
+            return False, "timed out after %.0fs with %d frames" % (args.timeout, state.written)
+        return True, None
+    return False, ("the browser never reached a GPU; renderers seen: "
+                   + "; ".join(tried))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="output/clip.mp4")
@@ -146,6 +217,8 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--fps", type=int, default=0, help="overrides the config")
     ap.add_argument("--serve-only", action="store_true")
+    ap.add_argument("--software", action="store_true",
+                    help="draw in software instead of on the GPU (machines with no GPU only)")
     ap.add_argument("--timeout", type=float, default=3600)
     args = ap.parse_args()
 
@@ -171,36 +244,25 @@ def main():
                   file=sys.stderr)
             httpd.shutdown()
             return 2
-        proc = subprocess.Popen([
-            chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-            "--no-sandbox", "--disable-dev-shm-usage", "--mute-audio",
-            "--window-size=%d,%d" % (config["width"], config["height"]),
-            url,
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ok, err = capture_with_gpu(chrome, url, config, state, args)
+        httpd.shutdown()
+        if not ok:
+            print(err, file=sys.stderr)
+            return 1
     else:
-        proc = None
         print("serve-only: open %s in a browser to capture" % url, flush=True)
-
-    deadline = time.time() + args.timeout
-    while not state.done.is_set() and time.time() < deadline:
+        deadline = time.time() + args.timeout
+        while not state.done.is_set() and time.time() < deadline:
+            if state.error:
+                break
+            time.sleep(0.2)
+        httpd.shutdown()
         if state.error:
-            break
-        time.sleep(0.2)
-
-    if proc is not None:
-        proc.terminate()
-        try:
-            proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-    httpd.shutdown()
-
-    if state.error:
-        print("capture failed: " + state.error, file=sys.stderr)
-        return 1
-    if not state.done.is_set():
-        print("timed out after %.0fs with %d frames" % (args.timeout, state.written), file=sys.stderr)
-        return 1
+            print("capture failed: " + state.error, file=sys.stderr)
+            return 1
+        if not state.done.is_set():
+            print("timed out after %.0fs with %d frames" % (args.timeout, state.written), file=sys.stderr)
+            return 1
 
     ffmpeg = find_ffmpeg()
     if not ffmpeg:

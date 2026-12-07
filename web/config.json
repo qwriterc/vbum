@@ -1,10 +1,11 @@
 {
-  "note": "Every number the web runner needs lives here. The page reads this file; the frame layer above it stays untouched.",
+  "note": "Every number the render needs lives here. The page reads this file; the frame layer above it stays untouched.",
   "width": 540,
   "height": 960,
   "pixelRatio": 2,
   "fps": 30,
-  "samples": 4,
+  "samples": 8,
   "style": "voxel",
-  "time": 6
+  "time": 6,
+  "audio": true
 }

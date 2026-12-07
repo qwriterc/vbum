@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: unit tests
+        run: python -m unittest discover -s tests -v
+      - name: docs are generated from the schema
+        run: |
+          python -c "from factory import docs; docs.write_all('.')"
+          git diff --exit-code SCENE_GUIDE.md prompts/
+      - name: the three examples pass check
+        run: |
+          for f in examples/*.json; do
+            echo "== $f"
+            python -m factory check "$f"
+          done

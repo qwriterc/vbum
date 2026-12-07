@@ -1,0 +1,42 @@
+{
+  "establishing_dolly": {
+    "doc": "Starts wide and glides in, framing the subject.",
+    "params": {"start_distance": 9.0, "end_distance": 6.0, "height": 2.2, "angle": 18},
+    "auto": true
+  },
+  "orbit_slow": {
+    "doc": "Slides around the subject in an arc.",
+    "params": {"distance": 7.5, "height": 2.4, "arc": 45},
+    "auto": true
+  },
+  "push_in": {
+    "doc": "Slow steady push toward the subject.",
+    "params": {"start_distance": 8.5, "end_distance": 5.0, "height": 1.8, "angle": 8},
+    "auto": true
+  },
+  "tracking_follow": {
+    "doc": "Side-on tracking shot that follows the subject.",
+    "params": {"distance": 7.0, "height": 1.6, "angle": 70},
+    "auto": true
+  },
+  "close_up": {
+    "doc": "Tight on the head and shoulders.",
+    "params": {"distance": 2.6, "height": 1.75, "angle": 6},
+    "auto": true
+  },
+  "over_shoulder": {
+    "doc": "Behind and to one side, looking past the subject.",
+    "params": {"distance": 3.4, "height": 1.9, "angle": 28, "side": 1},
+    "auto": true
+  },
+  "crane_up": {
+    "doc": "Rises from low to high, revealing the world.",
+    "params": {"distance": 8.0, "start_height": 0.6, "end_height": 5.5, "angle": 25},
+    "auto": true
+  },
+  "parallax_pan": {
+    "doc": "Lateral move that keeps the subject centred while the world slides past.",
+    "params": {"distance": 6.5, "height": 1.7, "travel": 4.0},
+    "auto": true
+  }
+}

@@ -206,6 +206,14 @@ def main():
     if not ffmpeg:
         print("no ffmpeg found; frames are in " + frames_dir, file=sys.stderr)
         return 2
+
+    meta_path = os.path.join(frames_dir, "meta.json")
+    if not args.fps and os.path.exists(meta_path):
+        try:
+            with open(meta_path) as fh:
+                fps = int(json.load(fh).get("fps") or fps)
+        except Exception:
+            pass
     out_path = os.path.join(ROOT, args.out)
     encode(ffmpeg, frames_dir, fps, state.audio_path, out_path)
     size = os.path.getsize(out_path)

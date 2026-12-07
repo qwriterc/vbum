@@ -178,10 +178,25 @@ def draw_triangle_shadow(tgt, ax, ay, az, bx, by, bz, cx, cy, cz,
         return
     l0, l1, l2, z, idx, coverage = got
     u, v = _uv(tgt, l0, l1, l2, z, ua, va, ub, vb, uc, vc, az, bz, cz)
-    tx = (u * tex_w).to(torch.int64).clamp(0, tex_w - 1)
-    ty = (v * tex_w).to(torch.int64).clamp(0, tex_w - 1)  # the CPU shadow path uses tex_w too
+    fx = u * tex_w - 0.5
+    fy = v * tex_w - 0.5
+    x0 = torch.floor(fx)
+    y0 = torch.floor(fy)
+    ax = fx - x0
+    ay = fy - y0
+    x0 = x0.to(torch.int64).clamp(0, tex_w - 1)
+    y0 = y0.to(torch.int64).clamp(0, tex_w - 1)
+    x1 = (x0 + 1).clamp(0, tex_w - 1)
+    y1 = (y0 + 1).clamp(0, tex_w - 1)
     tdata = tgt.texture(tex)
-    a = tdata[((ty * tex_w + tx) * 3)].to(tgt.dt) / 255.0
+
+    def texel(tx, ty):
+        return tdata[((ty * tex_w + tx) * 3)].to(tgt.dt)
+
+    a = (texel(x0, y0) * (1.0 - ax) * (1.0 - ay)
+         + texel(x1, y0) * ax * (1.0 - ay)
+         + texel(x0, y1) * (1.0 - ax) * ay
+         + texel(x1, y1) * ax * ay) / 255.0
     k = 1.0 - a * strength
     colors = (tgt.rgb.view(-1, 3)[idx].to(tgt.dt) * k[:, :, None]).to(torch.uint8)
     _write(tgt, idx, coverage & (a > 0.02) & (z > tgt.zbuf[idx]), z, colors)

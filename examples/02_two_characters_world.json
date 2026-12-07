@@ -1,64 +1,252 @@
 {
-  "schema_version": "1.0",
-  "meta": {
-    "name": "02_village_square",
-    "orientation": "vertical",
-    "fps": 24,
-    "duration": 10,
-    "seed": 3,
-    "safety": "normal",
-    "loop": true
+ "schema_version": "1.0",
+ "meta": {
+  "name": "02_village_square",
+  "orientation": "vertical",
+  "fps": 24,
+  "duration": 10,
+  "seed": 3,
+  "safety": "normal",
+  "loop": true
+ },
+ "palette": {
+  "stone": "#9a9a96",
+  "wood": "#7d5c36",
+  "leaf": "#3f7a34"
+ },
+ "world": {
+  "sky": {
+   "preset": "day_clear"
   },
-  "palette": {
-    "stone": "#9a9a96",
-    "wood": "#7d5c36",
-    "leaf": "#3f7a34"
+  "ground": {
+   "pattern": "grass",
+   "color": "#6f9440",
+   "color2": "#5d7f33",
+   "tile": 1,
+   "size": 48
   },
-  "world": {
-    "sky": {"preset": "day_clear"},
-    "ground": {"pattern": "grass", "color": "#6f9440", "color2": "#5d7f33", "tile": 1, "size": 48},
-    "fog": {"near": 20, "far": 70, "color": "#c8dcc0"},
-    "light": {"azimuth": 140, "elevation": 58, "ambient": 0.5, "strength": 0.72},
-    "props": [
-      {"preset": "house_small", "at": [-7, 0, -6], "rotate": [0, 18, 0]},
-      {"preset": "house_two_story", "at": [8, 0, -9], "rotate": [0, -22, 0]},
-      {"preset": "well", "at": [4.5, 0, -1.5]},
-      {"preset": "market_stall", "at": [-4.2, 0, 0.4], "rotate": [0, 60, 0]},
-      {"preset": "tree_oak", "at": [-11, 0, 1.5]},
-      {"preset": "tree_small", "at": [10.5, 0, 2.2]},
-      {"preset": "fence", "at": [0, 0, -4.2], "rotate": [0, 90, 0]},
-      {"preset": "lamp_post", "at": [-4.6, 0, -2.6]},
-      {"preset": "lamp_post", "at": [2.6, 0, -3.2]}
+  "fog": {
+   "near": 20,
+   "far": 70,
+   "color": "#c8dcc0"
+  },
+  "light": {
+   "azimuth": 140,
+   "elevation": 58,
+   "ambient": 0.5,
+   "strength": 0.72
+  },
+  "props": [
+   {
+    "preset": "house_two_story",
+    "at": [
+     8,
+     0,
+     -9
+    ],
+    "rotate": [
+     0,
+     -22,
+     0
     ]
+   },
+   {
+    "preset": "well",
+    "at": [
+     4.5,
+     0,
+     -1.5
+    ]
+   },
+   {
+    "preset": "market_stall",
+    "at": [
+     -4.2,
+     0,
+     0.4
+    ],
+    "rotate": [
+     0,
+     60,
+     0
+    ]
+   },
+   {
+    "preset": "tree_small",
+    "at": [
+     10.5,
+     0,
+     2.2
+    ]
+   },
+   {
+    "preset": "fence",
+    "at": [
+     0,
+     0,
+     -4.2
+    ],
+    "rotate": [
+     0,
+     90,
+     0
+    ]
+   },
+   {
+    "preset": "lamp_post",
+    "at": [
+     2.6,
+     0,
+     -3.2
+    ]
+   }
+  ]
+ },
+ "actors": [
+  {
+   "model": "villager",
+   "name": "keeper",
+   "at": [
+    -1.6,
+    0,
+    0.2
+   ],
+   "facing": "east",
+   "role": "primary"
   },
-  "actors": [
-    {"model": "villager", "name": "keeper", "at": [-1.6, 0, 0.2], "facing": "east", "role": "primary"},
-    {"model": "mage", "name": "traveller", "at": [1.4, 0, 0.6], "facing": "west", "role": "secondary"},
-    {"model": "child", "name": "kid", "at": [0.2, 0, 1.9], "facing": "north", "role": "secondary", "scale": 1.1}
+  {
+   "model": "mage",
+   "name": "traveller",
+   "at": [
+    1.4,
+    0,
+    0.6
+   ],
+   "facing": "west",
+   "role": "secondary"
+  },
+  {
+   "model": "child",
+   "name": "kid",
+   "at": [
+    0.2,
+    0,
+    1.9
+   ],
+   "facing": "north",
+   "role": "secondary",
+   "scale": 1.1
+  }
+ ],
+ "animation": {
+  "all": [
+   {
+    "preset": "idle_breath",
+    "params": {
+     "amp": 1.8
+    }
+   }
   ],
-  "animation": {
-    "all": [{"preset": "idle_breath", "params": {"amp": 1.8}}],
-    "keeper": {"presets": [{"preset": "talk_gesture", "params": {"amp": 16, "speed": 1.1}}]},
-    "traveller": {
-      "presets": [{"preset": "talk_gesture", "params": {"amp": 12, "speed": 0.8}}],
-      "channels": {
-        "head": {"rotation": [
-          {"t": 0, "v": [0, 0, 0]},
-          {"t": 3, "v": [3, -10, 0]},
-          {"t": 7, "v": [-3, 8, 0]},
-          {"t": 10, "v": [0, 0, 0]}
-        ]}
+  "keeper": {
+   "presets": [
+    {
+     "preset": "talk_gesture",
+     "params": {
+      "amp": 16,
+      "speed": 1.1
+     }
+    }
+   ]
+  },
+  "traveller": {
+   "presets": [
+    {
+     "preset": "talk_gesture",
+     "params": {
+      "amp": 12,
+      "speed": 0.8
+     }
+    }
+   ],
+   "channels": {
+    "head": {
+     "rotation": [
+      {
+       "t": 0,
+       "v": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t": 3,
+       "v": [
+        3,
+        -10,
+        0
+       ]
+      },
+      {
+       "t": 7,
+       "v": [
+        -3,
+        8,
+        0
+       ]
+      },
+      {
+       "t": 10,
+       "v": [
+        0,
+        0,
+        0
+       ]
       }
-    },
-    "kid": {"presets": [{"preset": "look_around", "params": {"range": 22, "speed": 0.4}}]}
+     ]
+    }
+   }
   },
-  "camera": {"preset": "establishing_dolly", "fov": 46},
-  "shots": [
-    {"t": 0.5, "label": "open"},
-    {"t": 2.5, "label": "wide"},
-    {"t": 5.0, "label": "mid"},
-    {"t": 7.5, "label": "close"},
-    {"t": 9.5, "label": "final"}
-  ],
-  "text": {"banner": "THE VILLAGE SQUARE", "color": "#fff6dc"}
+  "kid": {
+   "presets": [
+    {
+     "preset": "look_around",
+     "params": {
+      "range": 22,
+      "speed": 0.4
+     }
+    }
+   ]
+  }
+ },
+ "camera": {
+  "preset": "establishing_dolly",
+  "fov": 46
+ },
+ "shots": [
+  {
+   "t": 0.5,
+   "label": "open"
+  },
+  {
+   "t": 2.5,
+   "label": "wide"
+  },
+  {
+   "t": 5.0,
+   "label": "mid"
+  },
+  {
+   "t": 7.5,
+   "label": "close"
+  },
+  {
+   "t": 9.5,
+   "label": "final"
+  }
+ ],
+ "text": {
+  "banner": "THE VILLAGE SQUARE",
+  "color": "#fff6dc"
+ }
 }

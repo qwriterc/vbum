@@ -12,7 +12,7 @@ from .texture import mix
 
 NEAR = 0.08
 FAR = 400.0
-BLOB_SIZE = 32
+BLOB_SIZE = 64
 
 
 def _make_blob():
@@ -142,13 +142,19 @@ class Renderer:
             name = item.get("preset")
             if not name:
                 continue
+            window = anim.preset_window(item, t, self.scene.duration)
+            if window is None:
+                continue
             pose = anim.combine(pose, anim.preset_pose(name, item.get("params") or {},
-                                                       t, self.scene.duration))
+                                                       window[0], window[1]))
         per_actor = animation.get(obj.name) or {}
         if isinstance(per_actor, dict):
             for item in per_actor.get("presets") or []:
+                window = anim.preset_window(item, t, self.scene.duration)
+                if window is None:
+                    continue
                 pose = anim.combine(pose, anim.preset_pose(item.get("preset"), item.get("params") or {},
-                                                           t, self.scene.duration))
+                                                           window[0], window[1]))
             chans = anim.actor_channel_pose(per_actor.get("channels") or {},
                                             t, self.scene.duration, self.scene.loop)
             return anim.combine(pose, chans)

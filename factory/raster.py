@@ -295,17 +295,38 @@ def draw_triangle_shadow(tgt, ax, ay, az, bx, by, bz, cx, cy, cz,
                     inv = 1.0 / z
                     u = (l0 * uwa + l1 * uwb + l2 * uwc) * inv
                     v = (l0 * vwa + l1 * vwb + l2 * vwc) * inv
-                    tx = int(u * tex_w)
-                    ty = int(v * tex_w)
-                    if tx < 0:
-                        tx = 0
-                    elif tx >= tex_w:
-                        tx = tex_w - 1
-                    if ty < 0:
-                        ty = 0
-                    elif ty >= tex_w:
-                        ty = tex_w - 1
-                    a = tex[(ty * tex_w + tx) * 3] / 255.0
+                    fx = u * tex_w - 0.5
+                    fy = v * tex_w - 0.5
+                    x0 = int(math.floor(fx))
+                    y0 = int(math.floor(fy))
+                    fx -= x0
+                    fy -= y0
+                    x1 = x0 + 1
+                    y1 = y0 + 1
+                    if x0 < 0:
+                        x0 = 0
+                    elif x0 > tex_w - 1:
+                        x0 = tex_w - 1
+                    if y0 < 0:
+                        y0 = 0
+                    elif y0 > tex_w - 1:
+                        y0 = tex_w - 1
+                    if x1 < 0:
+                        x1 = 0
+                    elif x1 > tex_w - 1:
+                        x1 = tex_w - 1
+                    if y1 < 0:
+                        y1 = 0
+                    elif y1 > tex_w - 1:
+                        y1 = tex_w - 1
+                    w00 = (1.0 - fx) * (1.0 - fy)
+                    w10 = fx * (1.0 - fy)
+                    w01 = (1.0 - fx) * fy
+                    w11 = fx * fy
+                    a = (tex[(y0 * tex_w + x0) * 3] * w00
+                         + tex[(y0 * tex_w + x1) * 3] * w10
+                         + tex[(y1 * tex_w + x0) * 3] * w01
+                         + tex[(y1 * tex_w + x1) * 3] * w11) / 255.0
                     if a > 0.02:
                         k = 1.0 - a * strength
                         o = i * 3

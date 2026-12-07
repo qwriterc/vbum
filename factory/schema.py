@@ -110,12 +110,16 @@ SCHEMA = {
             "all": {"type": "list", "item": {"type": "obj", "keys": {
                 "preset": {"type": "str", "req": True, "doc": "Motion preset name."},
                 "params": {"type": "obj", "default": {}, "doc": "Preset parameters, e.g. {\"speed\": 1.2, \"amp\": 10}."},
+                "at": {"type": "num", "doc": "Beat: start this preset at this second instead of the whole clip."},
+                "length": {"type": "num", "default": 1.0, "range": [0.05, 120], "doc": "Beat length in seconds when 'at' is set."},
             }}, "default": [], "doc": "Presets applied to every actor."},
         }, "extra": {"type": "obj", "doc": "One entry per actor name: presets and per-bone channels for that actor only.",
                      "keys": {
                          "presets": {"type": "list", "item": {"type": "obj", "keys": {
                              "preset": {"type": "str", "req": True, "doc": "Motion preset name."},
                              "params": {"type": "obj", "default": {}, "doc": "Preset parameters."},
+                             "at": {"type": "num", "doc": "Beat: start this preset at this second instead of the whole clip."},
+                             "length": {"type": "num", "default": 1.0, "range": [0.05, 120], "doc": "Beat length in seconds when 'at' is set."},
                          }}, "default": [], "doc": "Presets applied to this actor."},
                          "channels": {"type": "map", "default": {},
                                       "of": {"type": "obj", "keys": {

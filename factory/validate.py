@@ -9,6 +9,27 @@ from .texture import parse_color
 MISSING = object()
 
 
+def _beat_time(report, item, path, duration):
+    """A timed preset must sit inside the clip with a positive length."""
+    at = item.get("at")
+    if at is None:
+        return
+    at = float(at)
+    length = float(item.get("length") or 1.0)
+    if at < 0 or at > duration + 1e-6:
+        report.error("motion_time", path + ".at",
+                     "beat at %.2fs is outside the %.2fs clip" % (at, duration),
+                     "حدث عند %.2f ثانية خارج مدة المشهد (%.2f)" % (at, duration))
+    elif length <= 0:
+        report.error("motion_length", path + ".length",
+                     "beat length must be positive",
+                     "طول الحدث يجب أن يكون أكبر من صفر")
+    elif at + length > duration + 1e-6:
+        report.error("motion_time", path + ".length",
+                     "beat ends at %.2fs, past the %.2fs clip" % (at + length, duration),
+                     "ينتهي الحدث عند %.2f ثانية بعد نهاية المشهد (%.2f)" % (at + length, duration))
+
+
 def validate(data, raw, report, base_dir="."):
     report.palette = data.get("palette") or {}
     _walk(SCHEMA, data, "", report)
@@ -170,6 +191,7 @@ def _semantic(data, raw, report, base_dir):
 
     for i, item in enumerate((data.get("animation") or {}).get("all") or []):
         name = item.get("preset")
+        _beat_time(report, item, ".animation.all[%d]" % i, duration)
         if name and name not in presets.motions():
             report.error("motion", ".animation.all[%d].preset" % i,
                          "unknown motion %r (did you mean %r?)" % (name, presets.closest(name, presets.motions())),
@@ -180,8 +202,9 @@ def _semantic(data, raw, report, base_dir):
     for key, val in anim.items():
         if key == "all" or not isinstance(val, dict):
             continue
-        for item in val.get("presets") or []:
+        for j, item in enumerate(val.get("presets") or []):
             name = item.get("preset")
+            _beat_time(report, item, ".animation.%s.presets[%d]" % (key, j), duration)
             if name and name not in presets.motions():
                 report.error("motion", ".animation.%s" % key,
                              "unknown motion %r (did you mean %r?)"

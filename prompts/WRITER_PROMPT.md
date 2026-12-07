@@ -24,12 +24,44 @@ Use their answers. If they do not answer a question, choose: portrait, 8 seconds
 6. Add two or three props for depth, behind and beside the actors, not in front of the camera.
 7. Run `python -m factory check scene.json` and fix every warning before rendering.
 
+## Framing for 9:16
+
+A portrait frame is narrow, not tall-and-wide: at fov 42 the horizontal view is only
+about 24 degrees. Numbers that keep a figure readable and a prop on screen:
+
+* camera 6 to 7 blocks from the primary actor;
+* actors within 1.2 blocks of the camera axis. Anything wider is cropped out;
+* the head in the upper third: eyes around 40% of the frame height from the top;
+* props within about 2 blocks of the axis, and behind the actor (the camera sits in
+  front of the face), otherwise they render nothing at all;
+* leave the ground under the feet in frame, but do not let empty lawn fill the bottom third.
+
+A prop that is never in frame is reported as `prop_off_frame`, and under `safety: strict`
+it refuses the scene.
+
+## Beats: giving the clip a plot
+
+A plain preset loops for the whole clip. Add `at` (seconds) and `length` to make it a
+beat: it plays only in that window, then the actor returns to the base pose.
+
+    "animation": {
+      "all": [{"preset": "idle_breath"}],
+      "hero": {"presets": [
+        {"preset": "wave", "at": 2.0, "length": 1.2},
+        {"preset": "walk_cycle", "at": 5.0, "length": 2.0, "params": {"speed": 1.2}}
+      ]}
+    }
+
+Write the beats as a timeline first: 0s idle, 2s waves, 5s walks off. Two or three beats
+beat one loop; the beat must fall inside the clip, or `motion_time` refuses the scene.
+
 ## Two quality checks you must satisfy
 
 * `no_motion` — a scene with no animation keys at all. Every actor needs a preset or
   keyframes; a still stage with a moving camera is the most common bad scene.
 * `empty_scene` — one actor and no props. The frame reads as a figure on an empty lawn.
   Add two or three props, or a second actor, whatever the idea allows.
+* `prop_off_frame` — a prop the camera never sees. Move it near the axis, or drop it.
 
 Both are measured from the scene file, not a style opinion. Under `safety: strict` they
 refuse the scene; otherwise they are warnings that lower the safety score.
@@ -214,6 +246,8 @@ refuse the scene; otherwise they are warnings that lower the safety score.
 |---|---|---|---|
 | `preset` | str | `required` | Motion preset name. |
 | `params` | obj | `{}` | Preset parameters, e.g. {"speed": 1.2, "amp": 10}. |
+| `at` | num | `-` | Beat: start this preset at this second instead of the whole clip. |
+| `length` | num | `1.0` | Beat length in seconds when 'at' is set. |
 
 ### `animation.<actor name>`
 
@@ -228,6 +262,8 @@ refuse the scene; otherwise they are warnings that lower the safety score.
 |---|---|---|---|
 | `preset` | str | `required` | Motion preset name. |
 | `params` | obj | `{}` | Preset parameters. |
+| `at` | num | `-` | Beat: start this preset at this second instead of the whole clip. |
+| `length` | num | `1.0` | Beat length in seconds when 'at' is set. |
 
 ### `animation.<actor name>.channels.<name>`
 

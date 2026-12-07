@@ -119,7 +119,7 @@ def run(scene, data, report):
     frames = scene.frame_count()
     n = max(6, min(frames, 48))
     times = [scene.duration * i / float(n) for i in range(n)]
-    report.checks_run = 19
+    report.checks_run = 20
 
     changed = False
     changed |= _motion_present(scene, data, report, level)
@@ -140,6 +140,7 @@ def run(scene, data, report):
     changed |= _actor_overlap(scene, data, report, level, times, boxes_by_time)
     changed |= _actor_prop_overlap(scene, data, report, level, times)
     changed |= _frame_fit(scene, data, report, level, times)
+    changed |= _props_in_frame(scene, data, report, level, times)
     changed |= _camera_checks(scene, data, report, level, times)
     changed |= _occlusion(scene, data, report, level, times)
     changed |= _continuity(scene, data, report, level, times)
@@ -448,6 +449,51 @@ def _project_point(mvp, p, width, height):
     if cw <= 1e-6:
         return None
     return ((cx / cw * 0.5 + 0.5) * width, (0.5 - cy / cw * 0.5) * height)
+
+
+def _props_in_frame(scene, data, report, level, times):
+    """A prop the camera never sees is wasted set dressing or a mis-aimed camera."""
+    rd = _renderer(scene, data)
+    if rd is None:
+        return False
+    hidden = []
+    for name, lo, hi, _collide in prop_boxes(scene):
+        seen = False
+        for t in times:
+            eye, tgt, fov = rd.path.sample(t)
+            mvp, _ = rd.proj_matrix(eye, tgt, fov)
+            pts = []
+            for cx in (lo[0], hi[0]):
+                for cy in (lo[1], hi[1]):
+                    for cz in (lo[2], hi[2]):
+                        p = _project_point(mvp, (cx, cy, cz), rd.width, rd.height)
+                        if p is None:
+                            continue
+                        pts.append(p)
+                        if 0.0 <= p[0] <= rd.width and 0.0 <= p[1] <= rd.height:
+                            seen = True
+                            break
+                    if seen:
+                        break
+                if seen:
+                    break
+            if not seen and len(pts) >= 4:
+                x0 = min(p[0] for p in pts)
+                x1 = max(p[0] for p in pts)
+                y0 = min(p[1] for p in pts)
+                y1 = max(p[1] for p in pts)
+                if x1 >= 0.0 and x0 <= rd.width and y1 >= 0.0 and y0 <= rd.height:
+                    seen = True
+            if seen:
+                break
+        if not seen:
+            hidden.append(name)
+    if hidden:
+        say = report.error if level == "strict" else report.warn
+        say("prop_off_frame", ".world.props",
+            "never in the frame: %s" % ", ".join(hidden),
+            "لا تظهر في الكادر إطلاقًا: %s" % "، ".join(hidden))
+    return False
 
 
 def _camera_checks(scene, data, report, level, times):

@@ -2,7 +2,7 @@ import json
 import os
 import unittest
 
-from helpers import ROOT, base_scene, build
+from helpers import ROOT, base_scene, build, codes
 
 from factory import anim, bbmodel, mathutil as mu, presets, raster, render, scene as scenemod
 
@@ -126,6 +126,35 @@ class TestRenderer(unittest.TestCase):
         face = doc["elements"][0]["faces"]["north"]
         self.assertEqual(len(face["uv"]), 4)
         os.remove(out)
+
+
+class TestBeats(unittest.TestCase):
+    """A preset with "at" is a beat: it plays only inside its window."""
+
+    def _pose(self, t):
+        data, sc, _ = build(base_scene(animation={"all": [
+            {"preset": "wave", "at": 3.0, "length": 1.0}]}))
+        rd = render.Renderer(sc, data)
+        return rd.actor_pose(sc.actors[0], t)
+
+    def test_beat_is_silent_before_it_starts(self):
+        self.assertEqual(self._pose(1.0), {})
+
+    def test_beat_moves_the_actor_inside_its_window(self):
+        self.assertTrue(self._pose(3.4))
+
+    def test_beat_is_silent_after_it_ends(self):
+        self.assertEqual(self._pose(5.0), {})
+
+    def test_beat_past_the_clip_is_refused(self):
+        import copy
+        from factory import normalize, report as reportmod, validate
+        data = base_scene(animation={"all": [
+            {"preset": "wave", "at": 5.5, "length": 2.0}]})
+        rep = reportmod.Report()
+        normalised = normalize.normalize(copy.deepcopy(data), rep)
+        validate.validate(normalised, data, rep)
+        self.assertIn("motion_time", codes(rep))
 
 
 if __name__ == "__main__":

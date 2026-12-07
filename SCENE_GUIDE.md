@@ -162,6 +162,8 @@
 |---|---|---|---|
 | `preset` | str | `required` | Motion preset name. |
 | `params` | obj | `{}` | Preset parameters, e.g. {"speed": 1.2, "amp": 10}. |
+| `at` | num | `-` | Beat: start this preset at this second instead of the whole clip. |
+| `length` | num | `1.0` | Beat length in seconds when 'at' is set. |
 
 ### `animation.<actor name>`
 
@@ -176,6 +178,8 @@
 |---|---|---|---|
 | `preset` | str | `required` | Motion preset name. |
 | `params` | obj | `{}` | Preset parameters. |
+| `at` | num | `-` | Beat: start this preset at this second instead of the whole clip. |
+| `length` | num | `1.0` | Beat length in seconds when 'at' is set. |
 
 ### `animation.<actor name>.channels.<name>`
 

@@ -169,6 +169,22 @@ def actor_channel_pose(actor_data, t, duration, loop):
     return out
 
 
+def preset_window(item, t, duration):
+    """Local time and length for a timed preset, or None when the beat is idle.
+
+    A preset with no ``at`` runs for the whole clip. With ``at`` it is a beat:
+    it plays from ``at`` for ``length`` seconds and contributes nothing outside.
+    """
+    at = item.get("at")
+    if at is None:
+        return t, duration
+    at = float(at)
+    length = float(item.get("length") or 1.0)
+    if t < at or t > at + length:
+        return None
+    return t - at, length
+
+
 def combine(a, b):
     out = {}
     for src in (a, b):

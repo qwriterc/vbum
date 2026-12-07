@@ -52,8 +52,8 @@ class Renderer:
         self.far = FAR
         self.stars = self._make_stars(scene.seed)
         self.light_dir = self._light_dir(scene.light)
-        self.ambient = float(scene.light.get("ambient", 0.45))
-        self.strength = float(scene.light.get("strength", 0.75))
+        self.ambient = float(scene.light.get("ambient", 0.40))
+        self.strength = float(scene.light.get("strength", 0.95))
         self.fog_near = float(scene.fog.get("near", 18))
         self.fog_far = float(scene.fog.get("far", 60))
         self._ast_cache = {}

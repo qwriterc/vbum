@@ -8,20 +8,27 @@ MAX_KEYS = 3000
 MAX_FRAMES = 1440
 
 
+def animation_keys(data):
+    """Everything that can move an actor: presets, the "all" list and channels."""
+    anim = data.get("animation") or {}
+    total = len(anim.get("all") or [])
+    for k, v in anim.items():
+        if k == "all" or not isinstance(v, dict):
+            continue
+        total += len(v.get("presets") or [])
+        for bone, chans in (v.get("channels") or {}).items():
+            if isinstance(chans, dict):
+                for chan in ("rotation", "position"):
+                    total += len(chans.get(chan) or [])
+    return total
+
+
 def counts(data):
     models = data.get("models") or {}
     parts = 0
     for m in models.values():
         parts += len((m or {}).get("parts") or [])
-    keys = 0
-    anim = data.get("animation") or {}
-    for k, v in anim.items():
-        if k == "all" or not isinstance(v, dict):
-            continue
-        for bone, chans in (v.get("channels") or {}).items():
-            if isinstance(chans, dict):
-                for chan in ("rotation", "position"):
-                    keys += len(chans.get(chan) or [])
+    keys = animation_keys(data)
     return {
         "models": len(models),
         "parts": parts,

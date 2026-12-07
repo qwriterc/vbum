@@ -124,8 +124,8 @@
 |---|---|---|---|
 | `azimuth` | num | `135` | Direction the light comes from, degrees clockwise from north. |
 | `elevation` | num | `55` | Height of the light above the horizon. |
-| `ambient` | num | `0.45` | Fill light so shadowed faces stay readable. |
-| `strength` | num | `0.75` | How strong the direct light is. |
+| `ambient` | num | `0.4` | Fill light so shadowed faces stay readable. |
+| `strength` | num | `0.95` | How strong the direct light is. |
 
 ### `world.props[]`
 

@@ -83,8 +83,8 @@ SCHEMA = {
             "light": {"type": "obj", "default": {}, "doc": "One directional light plus ambient fill.", "keys": {
                 "azimuth": {"type": "num", "default": 135, "range": [0, 360], "doc": "Direction the light comes from, degrees clockwise from north."},
                 "elevation": {"type": "num", "default": 55, "range": [5, 90], "doc": "Height of the light above the horizon."},
-                "ambient": {"type": "num", "default": 0.45, "range": [0.05, 1], "doc": "Fill light so shadowed faces stay readable."},
-                "strength": {"type": "num", "default": 0.75, "range": [0, 2], "doc": "How strong the direct light is."},
+                "ambient": {"type": "num", "default": 0.40, "range": [0.05, 1], "doc": "Fill light so shadowed faces stay readable."},
+                "strength": {"type": "num", "default": 0.95, "range": [0, 2], "doc": "How strong the direct light is."},
             }},
             "props": {"type": "list", "item": {"type": "obj", "keys": {
                 "preset": {"type": "str", "default": None, "doc": "A prop from the library, e.g. tree_oak, house_small, bridge."},

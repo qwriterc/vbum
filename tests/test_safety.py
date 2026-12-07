@@ -1,4 +1,5 @@
 import copy
+import os
 import unittest
 
 from helpers import base_scene, build, codes
@@ -116,6 +117,51 @@ class TestWorldBounds(unittest.TestCase):
         data = base_scene(actors=[{"model": "humanoid_basic", "name": "a", "at": [0, 0, 0], "scale": 9}])
         _, _, rep = build(data)
         self.assertIn("scale", codes(rep))
+
+
+class TestSceneQuality(unittest.TestCase):
+    def test_still_stage_warns_no_motion(self):
+        _, _, rep = build(base_scene(animation={}))
+        self.assertIn("no_motion", codes(rep))
+
+    def test_animated_actor_is_not_reported_as_still(self):
+        _, _, rep = build(base_scene())
+        self.assertNotIn("no_motion", codes(rep))
+
+    def test_lone_actor_without_props_warns_empty_scene(self):
+        _, _, rep = build(base_scene())
+        self.assertIn("empty_scene", codes(rep))
+
+    def test_a_prop_fills_the_stage(self):
+        data = base_scene()
+        data["world"]["props"] = [{"preset": "rock", "at": [3, 0, -3]}]
+        _, _, rep = build(data)
+        self.assertNotIn("empty_scene", codes(rep))
+
+    def test_strict_refuses_a_still_empty_scene(self):
+        meta = {"name": "t", "orientation": "vertical", "duration": 6, "fps": 12,
+                "seed": 1, "loop": True, "safety": "strict"}
+        _, _, rep = build(base_scene(animation={}, meta=meta))
+        self.assertFalse(rep.ok())
+
+
+class TestShippedExamples(unittest.TestCase):
+    def test_examples_raise_no_quality_warning(self):
+        import glob
+        from helpers import ROOT
+        from factory import load, normalize, report, scene as scenemod, safety
+        paths = sorted(glob.glob(os.path.join(ROOT, "examples", "*.json")))
+        self.assertTrue(paths)
+        for path in paths:
+            rep = report.Report()
+            data, _ = load.read(path)
+            data = normalize.normalize(data, rep)
+            sc = scenemod.Scene(data)
+            sc.build()
+            safety.run(sc, data, rep)
+            quality = [i["code"] for i in rep.warnings
+                       if i["code"] in ("no_motion", "empty_scene")]
+            self.assertEqual(quality, [], path)
 
 
 if __name__ == "__main__":

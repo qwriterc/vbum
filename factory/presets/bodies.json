@@ -35,10 +35,10 @@
     ],
     "extra_bones": [{"name": "hat", "parent": "head", "pivot": [0, 32, 0]}],
     "paint": {
-      "torso": {"color": "#3b3f8f", "rects": [{"x": 0, "y": 10, "w": 16, "h": 6, "color": "#b8a24a"}], "pixels": [[7, 13, "#ffe27a"]]},
-      "sleeve": {"color": "#34387d"},
-      "pants": {"color": "#2c2f63"},
-      "hat": {"color": "#2b2f6b", "rects": [{"x": 0, "y": 0, "w": 16, "h": 3, "color": "#b8a24a"}]}
+      "torso": {"color": "#4a51ab", "rects": [{"x": 0, "y": 10, "w": 16, "h": 6, "color": "#b8a24a"}], "pixels": [[7, 13, "#ffe27a"]]},
+      "sleeve": {"color": "#333a75"},
+      "pants": {"color": "#20243f"},
+      "hat": {"color": "#13162a", "rects": [{"x": 0, "y": 0, "w": 16, "h": 3, "color": "#b8a24a"}]}
     }
   },
   "knight": {

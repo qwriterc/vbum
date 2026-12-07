@@ -4,6 +4,7 @@ import math
 
 from . import anim
 from . import camera as camlib
+from . import limits
 from . import mathutil as mu
 from . import presets
 
@@ -85,15 +86,44 @@ def prop_boxes(scene):
     return out
 
 
+def _animation_keys(data):
+    """Every way a scene can carry motion: presets, the "all" list and channels."""
+    return limits.animation_keys(data)
+
+
+def _motion_present(scene, data, report, level):
+    """A scene with no keys at all is a still image with a moving camera."""
+    if _animation_keys(data):
+        return False
+    say = report.error if level == "strict" else report.warn
+    say("no_motion", ".animation",
+        "no animation keys: the actors stand still and only the camera moves",
+        "لا مفاتيح حركة: الممثلون ساكنون ولا تتحرك إلا الكاميرا")
+    return False
+
+
+def _scene_richness(scene, data, report, level):
+    """One actor on an empty stage leaves most of the frame empty."""
+    if scene.props or len(scene.actors) > 1:
+        return False
+    say = report.error if level == "strict" else report.warn
+    say("empty_scene", ".world.props",
+        "no props and only one actor: most of the frame is empty",
+        "لا عناصر خلفية وممثل واحد فقط: معظم الإطار فارغ")
+    return False
+
+
 def run(scene, data, report):
     """Run every check. Returns True when an auto-fix changed the scene data."""
     level = (data.get("meta") or {}).get("safety", "normal")
     frames = scene.frame_count()
     n = max(6, min(frames, 48))
     times = [scene.duration * i / float(n) for i in range(n)]
-    report.checks_run = 17
+    report.checks_run = 19
 
     changed = False
+    changed |= _motion_present(scene, data, report, level)
+    changed |= _scene_richness(scene, data, report, level)
     changed |= _ground_and_float(scene, data, report, level, times)
     changed |= _prop_ground(scene, data, report, level)
     changed |= _scale_sanity(scene, data, report, level)

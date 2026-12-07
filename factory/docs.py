@@ -94,6 +94,17 @@ Use their answers. If they do not answer a question, choose: portrait, 8 seconds
 4. Give every actor one motion preset; change speed and amplitude with parameters.
 5. Pick one camera preset. Let the camera move; a locked camera is a photograph.
 6. Add two or three props for depth, behind and beside the actors, not in front of the camera.
+7. Run `python -m factory check scene.json` and fix every warning before rendering.
+
+## Two quality checks you must satisfy
+
+* `no_motion` — a scene with no animation keys at all. Every actor needs a preset or
+  keyframes; a still stage with a moving camera is the most common bad scene.
+* `empty_scene` — one actor and no props. The frame reads as a figure on an empty lawn.
+  Add two or three props, or a second actor, whatever the idea allows.
+
+Both are measured from the scene file, not a style opinion. Under `safety: strict` they
+refuse the scene; otherwise they are warnings that lower the safety score.
 
 ## Rules the factory enforces
 

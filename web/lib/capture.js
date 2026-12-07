@@ -36,13 +36,28 @@ export async function captureAll({ api, style, config, post, onProgress }) {
   await post('/meta', { total, width: api.width, height: api.height, fps, duration: api.duration });
 
   const canvas = document.getElementById('frame');
-  for (let i = 0; i < total; i++) {
-    const ms = api.seek(i / fps);
-    const dataUrl = canvas.toDataURL('image/png');
-    await post('/frame/' + i, { dataUrl, ms });
-    if (onProgress) onProgress(i + 1, total);
-    if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
-  }
+  const inflight = Math.max(2, Math.min(8, Math.round(600 / (api.width || 1080))));
+  let sent = 0;
+  let failed = null;
+  const workers = Array.from({ length: inflight }, async () => {
+    for (;;) {
+      const i = sent;
+      if (failed || i >= total) return;
+      sent++;
+      try {
+        api.seek(i / fps);
+        const dataUrl = canvas.toDataURL('image/png');
+        await post('/frame/' + i, { dataUrl });
+        if (onProgress) onProgress(i + 1, total);
+      } catch (err) {
+        failed = String(err);
+        return;
+      }
+    }
+  });
+  await Promise.all(workers);
+  if (failed) throw new Error('frame upload failed: ' + failed);
+  canvas.width = canvas.width; // drop the capture buffer
 
   if (config.audio !== false && style && typeof style.sound === 'function') {
     const res = await SOUND.renderOffline(style.sound, api.duration, 48000);

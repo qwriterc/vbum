@@ -1,0 +1,10 @@
+{
+  "engine": "Chatterbox",
+  "language": "en",
+  "reference_wav": null,
+  "consent": false,
+  "exaggeration": 0.45,
+  "cfg_weight": 0.5,
+  "target_wpm": 150,
+  "notes": "Use default English Chatterbox voice for tests. If reference_wav is set, it must point to a consented voice file under assets/voice/ and consent must be true."
+}

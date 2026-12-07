@@ -1,0 +1,22 @@
+{
+  "allowed_licenses": [
+    "Public Domain", "PDM", "CC0", "CC BY 1.0", "CC BY 2.0",
+    "CC BY 2.5", "CC BY 3.0", "CC BY 4.0", "US Government Work"
+  ],
+  "blocked_licenses": ["CC BY-NC", "CC BY-ND", "CC BY-NC-ND", "CC BY-NC-SA", "Unknown"],
+  "image_sources": [
+    { "id": "loc",       "name": "Library of Congress",  "api": "https://www.loc.gov/photos/?q={q}&fo=json&c={n}" },
+    { "id": "commons",   "name": "Wikimedia Commons",    "api": "https://commons.wikimedia.org/w/api.php" },
+    { "id": "met",       "name": "The Met Open Access",  "api": "https://collectionapi.metmuseum.org/public/collection/v1/search?q={q}&hasImages=true" },
+    { "id": "nasa",      "name": "NASA Image Library",   "api": "https://images-api.nasa.gov/search?q={q}&media_type=image" },
+    { "id": "archive",   "name": "Internet Archive",     "api": "https://archive.org/advancedsearch.php?q={q}&output=json" },
+    { "id": "smithsonian","name": "Smithsonian Open Access","api": "https://api.si.edu/openaccess/api/v1.0/search?q={q}" }
+  ],
+  "audio_sources": [
+    { "id": "freesound", "name": "Freesound (CC0 filter)", "api": "https://freesound.org/apiv2/search/text/" },
+    { "id": "fma",       "name": "Free Music Archive (CC0/CC BY)", "api": "https://freemusicarchive.org" },
+    { "id": "ccmixter",  "name": "ccMixter",             "api": "http://ccmixter.org/api/query" },
+    { "id": "manual",    "name": "Hand-supplied licensed file", "api": null }
+  ],
+  "require_fields": ["id", "file", "source_name", "source_page", "license", "author", "sha256"]
+}

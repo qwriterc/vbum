@@ -1,0 +1,32 @@
+name: smoke-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Validate JSON configs
+        run: for f in config/*.json; do python -m json.tool "$f" >/dev/null && echo "ok $f"; done
+      - name: JS syntax check
+        run: for f in src/*.js src/lib/*.js tools/*.js; do node --check "$f" && echo "ok $f"; done
+      - name: Python syntax check
+        run: python -m py_compile tools/*.py && echo "python ok"
+      - name: Parse test script into beats
+        run: |
+          pip install -q PyYAML requests
+          python tools/parse_script.py
+          python -m json.tool content/beats.json >/dev/null
+          python -m json.tool content/asset_requests.json >/dev/null
+      - name: Asset search dry run
+        run: python tools/fetch_assets.py --dry-run || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-output
+          path: content/*.json

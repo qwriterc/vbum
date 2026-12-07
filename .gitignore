@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+assets/cache/*
+assets/music/*
+assets/sfx/*
+assets/voice/*
+output/*
+!**/.gitkeep

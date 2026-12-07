@@ -21,6 +21,9 @@ class Target:
         self.rgb[:] = background
         self.zbuf[:] = self.zeros
 
+    def png(self):
+        return png_bytes(self.w, self.h, self.rgb)
+
 
 def make_sky(width, height, top, horizon, bottom, star_dirs, sun_dir, sun_color, sun_size=0.02):
     """Return a full frame of sky rows (list of bytes per row is rebuilt cheaply)."""

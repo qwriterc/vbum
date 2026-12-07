@@ -9,6 +9,7 @@ import time
 
 from . import SCHEMA_VERSION, encode, limits, load, normalize, presets, report, safety, scene as scenemod
 from . import render as rendermod
+from . import gpu as gpumod
 from . import raster
 
 
@@ -61,14 +62,23 @@ def _frame_name(i):
     return "frame_%05d.png" % i
 
 
+def _require_gpu(args):
+    if getattr(args, "gpu", False) and not gpumod.available():
+        print("ERROR: --gpu needs torch. Install it (pip install torch) or drop --gpu.")
+        return False
+    return True
+
+
 def cmd_preview(args):
+    if not _require_gpu(args):
+        return 1
     data, rep, sc, ok = _prepare(args.file)
     if not ok:
         print(rep.render("preview: %s" % os.path.basename(args.file)))
         return 1
     out = args.out or os.path.join("output", data["meta"]["name"])
     os.makedirs(out, exist_ok=True)
-    rd = rendermod.Renderer(sc, data)
+    rd = rendermod.Renderer(sc, data, gpu=args.gpu)
     stills = []
     t0 = time.time()
     for s in data.get("shots") or []:
@@ -77,7 +87,7 @@ def cmd_preview(args):
         name = "still_%s.png" % (s.get("label") or int(t * 10))
         path = os.path.join(out, name)
         with open(path, "wb") as fh:
-            fh.write(raster.png_bytes(target.w, target.h, target.rgb))
+            fh.write(target.png())
         stills.append(name)
         print("still %-10s %.2fs" % (name, time.time() - t0))
     rep.write(os.path.join(out, "report.txt"), "preview: %s" % data["meta"]["name"])
@@ -87,6 +97,8 @@ def cmd_preview(args):
 
 
 def cmd_render(args):
+    if not _require_gpu(args):
+        return 1
     data, rep, sc, ok = _prepare(args.file)
     out = args.out or os.path.join("output", (data or {}).get("meta", {}).get("name", "scene"))
     if not ok:
@@ -106,7 +118,7 @@ def cmd_render(args):
     with open(os.path.join(out, "scene.normalized.json"), "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False, sort_keys=False)
 
-    rd = rendermod.Renderer(sc, data)
+    rd = rendermod.Renderer(sc, data, gpu=args.gpu)
     total = sc.frame_count()
     start = int(args.start or 1)
     end = int(args.end or total)
@@ -115,6 +127,8 @@ def cmd_render(args):
     fps = sc.fps
     print("render: %s  %dx%d  %d frames (%.1fs at %d fps)"
           % (name, rd.width, rd.height, end - start + 1, sc.duration, fps))
+    if rd.gpu:
+        print("backend: GPU (%s)" % (gpumod.device_name() or "torch on this CPU: no CUDA card"))
     t0 = time.time()
     for i in range(start, end + 1):
         t = (i - 1) / float(fps)
@@ -122,7 +136,7 @@ def cmd_render(args):
             t = 0.0
         target = rd.render(t)
         with open(os.path.join(frames_dir, _frame_name(i)), "wb") as fh:
-            fh.write(raster.png_bytes(target.w, target.h, target.rgb))
+            fh.write(target.png())
         if args.progress and (i - start) % max(1, (end - start) // 10 or 1) == 0:
             done = i - start + 1
             rate = (time.time() - t0) / done
@@ -197,6 +211,7 @@ def build_parser():
     v = sub.add_parser("preview", help="render five stills")
     v.add_argument("file")
     v.add_argument("--out")
+    v.add_argument("--gpu", action="store_true", help="draw with torch (CUDA when present)")
     v.set_defaults(func=cmd_preview)
 
     r = sub.add_parser("render", help="render the video")
@@ -205,6 +220,7 @@ def build_parser():
     r.add_argument("--start", type=int, default=None, help="first frame (1-based) for resume")
     r.add_argument("--end", type=int, default=None, help="last frame")
     r.add_argument("--hd", action="store_true", help="1080p output")
+    r.add_argument("--gpu", action="store_true", help="draw with torch (CUDA when present)")
     r.add_argument("--keep-frames", action="store_true")
     r.add_argument("--progress", action="store_true", default=True)
     r.set_defaults(func=cmd_render)

@@ -7,6 +7,7 @@ from . import anim
 from . import camera as camlib
 from . import mathutil as mu
 from . import raster
+from . import gpu as gpumod
 from .texture import mix
 
 NEAR = 0.08
@@ -36,13 +37,16 @@ BLOB = _make_blob()
 
 
 class Renderer:
-    def __init__(self, scene, data, seed=1):
+    def __init__(self, scene, data, seed=1, gpu=False):
         self.scene = scene
         self.data = data
         self.scene.build()
         self.width = scene.width
         self.height = scene.height
-        self.target = raster.Target(self.width, self.height)
+        self.gpu = bool(gpu) and gpumod.available()
+        self.ras = gpumod if self.gpu else raster
+        self.target = (gpumod.Target(self.width, self.height) if self.gpu
+                       else raster.Target(self.width, self.height))
         self.path = camlib.build_path(scene, data)
         self.near = NEAR
         self.far = FAR
@@ -122,6 +126,11 @@ class Renderer:
             pose = self.actor_pose(obj, t)
             self._draw_obj(obj, view, mvp, eye, t, pose=pose)
         if draw_text:
+            if self.gpu and self.data.get("text"):
+                out = raster.Target(self.width, self.height)
+                out.rgb[:] = target.pixels()
+                self._draw_text(t, out)
+                return out
             self._draw_text(t)
         return target
 
@@ -200,7 +209,7 @@ class Renderer:
         tex = BLOB
         for i in range(1, len(scr) - 1):
             a, b, c = scr[0], scr[i], scr[i + 1]
-            raster.draw_triangle_shadow(self.target, a[0], a[1], a[2], b[0], b[1], b[2],
+            self.ras.draw_triangle_shadow(self.target, a[0], a[1], a[2], b[0], b[1], b[2],
                                         c[0], c[1], c[2], a[3], a[4], b[3], b[4], c[3], c[4],
                                         tex, BLOB_SIZE, 0.55)
 
@@ -271,7 +280,7 @@ class Renderer:
         if shadow_strength > 0.0:
             for i in range(1, len(scr) - 1):
                 a, b, c2 = scr[0], scr[i], scr[i + 1]
-                raster.draw_triangle(self.target, a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2],
+                self.ras.draw_triangle(self.target, a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2],
                                      0, 0, 0, 0, 0, 0, None, 1, 1, 1.0, fog_c, 0.0,
                                      flat=(0, 0, 0), blend=shadow_strength)
             return
@@ -279,13 +288,13 @@ class Renderer:
             col = flat_color if flat_color is not None else (255, 255, 255)
             for i in range(1, len(scr) - 1):
                 a, b, c2 = scr[0], scr[i], scr[i + 1]
-                raster.draw_triangle(self.target, a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2],
+                self.ras.draw_triangle(self.target, a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2],
                                      0, 0, 0, 0, 0, 0, None, 1, 1, shade, fog_c, fog_t,
                                      flat=col)
             return
         for i in range(1, len(scr) - 1):
             a, b, c2 = scr[0], scr[i], scr[i + 1]
-            raster.draw_triangle(self.target, a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2],
+            self.ras.draw_triangle(self.target, a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2],
                                  a[3], a[4], b[3], b[4], c2[3], c2[4], tex, tex_w, tex_w,
                                  shade, fog_c, fog_t)
 
@@ -341,13 +350,13 @@ class Renderer:
                                self.width, self.height)
             if p is not None and 0 <= p[0] < self.width and 0 <= p[1] < self.height:
                 r = max(3, int(float(sun.get("size", 0.03)) * self.height))
-                raster.draw_disc(self.target, p[0], p[1], r * 1.6, mix(self.scene.sky_colors[1], c, 0.35))
-                raster.draw_disc(self.target, p[0], p[1], r, c)
+                self.ras.draw_disc(self.target, p[0], p[1], r * 1.6, mix(self.scene.sky_colors[1], c, 0.35))
+                self.ras.draw_disc(self.target, p[0], p[1], r, c)
         for d, size in self.stars:
             p = raster.project(mvp, (eye[0] + d[0] * 300, eye[1] + d[1] * 300, eye[2] + d[2] * 300),
                                self.width, self.height)
             if p is not None and 0 <= p[0] < self.width - 1 and 0 <= p[1] < self.height - 1:
-                raster.draw_dot(self.target, p[0], p[1], (240, 240, 255), size)
+                self.ras.draw_dot(self.target, p[0], p[1], (240, 240, 255), size)
 
     def _draw_ground(self, view, mvp, eye):
         quads = self.scene.ground_quads
@@ -362,12 +371,12 @@ class Renderer:
             self._raster_quad([p0, p1, p2, p3], None, view, mvp, None, 0, 1.0, fog, flat_color=col)
 
     # -------------------------------------------------------------------- text
-    def _draw_text(self, t):
+    def _draw_text(self, t, target=None):
         text = self.data.get("text")
         if not text:
             return
         from .text import draw_text_layer
-        draw_text_layer(self.target, text, self.width, self.height)
+        draw_text_layer(target or self.target, text, self.width, self.height)
 
 
 # patch raster for ground colour and shadow blend

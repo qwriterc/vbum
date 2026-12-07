@@ -66,6 +66,22 @@ class TestCamera(unittest.TestCase):
         _, _, rep = build(data)
         self.assertIn("camera_below", codes(rep))
 
+    def test_camera_path_is_never_shared_between_scenes(self):
+        # A cache keyed by id(scene) hands a later Scene the old scene's camera
+        # once its address is reused, so the checks inspect the wrong path.
+        from factory import safety
+        low = base_scene(camera={"path": [
+            {"t": 0, "pos": [0, -1, 6], "target": [0, 1, 0]},
+        ]})
+        _, s1, _ = build(low)
+        a = safety._renderer(s1, s1.data)
+        _, s2, _ = build(base_scene())
+        b = safety._renderer(s2, s2.data)
+        self.assertIsNot(a, b)
+        eye, _, _ = b.path.sample(0.0)
+        self.assertGreaterEqual(eye[1], 0.05, "second scene got the first scene's camera")
+        self.assertFalse(hasattr(safety, "_renderer_cache"))
+
 
 class TestJointsAndKeys(unittest.TestCase):
     def test_joint_limit_is_clamped(self):

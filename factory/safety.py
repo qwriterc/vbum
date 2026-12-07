@@ -572,16 +572,18 @@ class _Cam:
         return mu.mat_mul(proj, view), view
 
 
-_renderer_cache = {}
-
-
 def _renderer(scene, data):
-    key = id(scene)
-    if key in _renderer_cache:
-        return _renderer_cache[key]
+    """Camera path for this scene, cached on the scene itself.
+
+    A module-level cache keyed by id(scene) goes stale when the id is reused by
+    a later Scene, which silently swaps in another scene's camera.
+    """
+    cam = getattr(scene, "_safety_cam", None)
+    if cam is not None:
+        return cam
     try:
         cam = _Cam(scene, data)
     except Exception:
         return None
-    _renderer_cache[key] = cam
+    scene._safety_cam = cam
     return cam

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editorial Collage Explainer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;700&display=block">
+<style>
+  :root { --bg:#14120f; --ui:#e8e2d4; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ui); font:14px/1.4 "Oswald",system-ui,sans-serif; overflow:hidden; }
+  #stage { position:fixed; inset:0 0 58px 0; display:grid; place-items:center; }
+  canvas { background:#000; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+  #bar { position:fixed; left:0; right:0; bottom:0; height:58px; display:flex; align-items:center; gap:14px; padding:0 16px; background:#0d0c0a; border-top:1px solid #2a2622; }
+  button { background:#262220; color:var(--ui); border:1px solid #3a3430; border-radius:4px; padding:7px 14px; font:600 13px "Oswald"; cursor:pointer; letter-spacing:.04em; }
+  button:hover { background:#332e2a; }
+  #scrub { flex:1; accent-color:#b8483a; }
+  #time { font-variant-numeric:tabular-nums; min-width:112px; text-align:right; opacity:.85; }
+  body.render #bar { display:none; }
+  body.render { background:#000; overflow:hidden; }
+</style>
+</head>
+<body>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="bar">
+    <button id="play">PLAY</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0">
+    <span id="time">0.00 / 0.00</span>
+    <button id="sound">SOUND ON</button>
+    <button id="loop">LOOP ON</button>
+  </div>
+  <script src="lib/harness.js"></script>
+  <script src="lib/photo.js"></script>
+  <script src="lib/collage.js"></script>
+  <script src="lib/layout.js"></script>
+  <script src="lib/assets.js"></script>
+  <script src="explainer.js"></script>
+  <script src="player.js"></script>
+</body>
+</html>

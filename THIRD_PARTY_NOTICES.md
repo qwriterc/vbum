@@ -1,68 +1,58 @@
 # Third-party notices
 
-The vbum code is MIT. This file records every outside project whose code, keyframes or conventions were used, what was taken from each, and why it is permitted for commercial distribution.
-
-The motion system has two relationships to third-party work:
-
-1. **`src/lib/motion.js` and `src/lib/motion_compose.js`** are original Canvas code. No third-party keyframe values or source code were copied.
-2. **`src/lib/motion_ports.js`** contains derivative Canvas ports of keyframe values from five MIT-licensed CSS animation libraries.
+The vbum code is MIT. This file records outside projects whose keyframes or conventions were used.
 
 ## Ported motion library: 138 moves
 
-`src/lib/motion_ports.js` translates CSS keyframe stops into deterministic Canvas transform functions. `src/lib/motion_ports_normalize.js` removes four duplicate Vivify entrance registrations so every ported motion belongs to one semantic category.
+`src/lib/motion_ports.js` translates MIT-licensed CSS keyframes into deterministic Canvas transforms. `src/lib/motion_ports_normalize.js` removes duplicate semantic registrations.
 
 | Category | Count |
 |---|---:|
 | Entrances | 109 |
 | Emphasis loops | 18 |
 | Exits | 11 |
-| **Total ported moves** | **138** |
+| **Total** | **138** |
 
-All five upstream projects use the MIT licence, which permits use, modification, sublicensing and commercial distribution as long as the copyright and permission notice are retained.
+### Animate.css 3.7.2 only
 
-### 1. Animate.css 3.7.2 only
-
-- Repository: https://github.com/animate-css/animate.css
-- Source tag: https://github.com/animate-css/animate.css/tree/3.7.2
+- Source: https://github.com/animate-css/animate.css/tree/3.7.2
 - Licence: MIT
 - Copyright (c) 2019 Daniel Eden
-- Ported moves: 55 total, comprising 34 entrances, 11 emphasis loops and 10 exits.
+- Ported: 34 entrances, 11 emphasis loops, 10 exits
 
-Only version 3.7.2 is used. No Animate.css 4.x code is present.
+No Animate.css 4.x code is used.
 
-### 2. Magic Animations CSS
+### Magic Animations
 
-- Repository: https://github.com/miniMAC/magic
+- Source: https://github.com/miniMAC/magic
 - Licence: MIT
 - Copyright (c) 2022 Christian Pucci
-- Ported moves: 29 entrances.
+- Ported: 29 entrances
 
-### 3. Vivify
+### Vivify
 
-- Repository: https://github.com/Martz90/vivify
+- Source: https://github.com/Martz90/vivify
 - Licence: MIT
 - Copyright (c) 2017 Martin Knize
-- Ported moves: 28 total, comprising 24 entrances and 4 emphasis loops.
+- Ported: 24 entrances, 4 emphasis loops
 
-### 4. Tuesday
+### Tuesday
 
-- Repository: https://github.com/shakrmedia/tuesday
+- Source: https://github.com/shakrmedia/tuesday
 - Licence: MIT
-- Copyright (c) 2015-2020 Shakr Media Co., Ltd.
-- Ported moves: 18 entrances.
+- Copyright (c) 2015–2020 Shakr Media Co., Ltd.
+- Ported: 18 entrances
 
-### 5. Woah.css
+### Woah.css
 
-- Repository: https://github.com/joerez/Woah.css
+- Source: https://github.com/joerez/Woah.css
 - Licence: MIT
 - Copyright (c) 2018 Joe Rezendes
-- Ported moves: 8 total, comprising 4 entrances, 3 emphasis loops and 1 exit.
+- Ported: 4 entrances, 3 emphasis loops, 1 exit
 
-Woah.css motions are normalised to a single 0..1 cycle so they can be composed safely with the timeline.
+## MIT permission notice
 
-## MIT licence text
-
-The following permission notice applies to the five projects above. Each copyright holder is identified in its entry.
+The following notice applies to the five projects above:
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -84,43 +74,29 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Original motion library
+## Original motion code
 
-`src/lib/motion.js` and `src/lib/motion_compose.js` are original Canvas implementations written for this repository. They provide 86 named entrances, 12 emphasis loops, 10 exits, 8 scene transitions, 30 easing curves and 100,800 deterministic generated entrance combinations.
+`src/lib/motion.js`, `motion_compose.js`, `motion_ports_normalize.js` and `motion_registry_runtime.js` are original integration code for this repository. They provide 86 original named entrances, 12 emphasis loops, 10 exits, 8 transitions, 32 easing curves and 100,800 generated entrance combinations.
 
-Naming conventions and general motion vocabulary were consulted from these MIT projects, without copying their source or keyframe values:
+The 32 easings comprise `linear`, 30 standard family variants and the original `paperSettle` curve. Standard Robert Penner easing formulas were reimplemented in normalised mathematical form.
 
-- AnimXYZ, Copyright (c) 2019-present Ingram Projects: https://github.com/ingram-projects/animxyz
-- Animate Plus, Copyright (c) 2017-2018 Benjamin De Cock: https://github.com/bendc/animateplus
-- Motion, Copyright (c) 2024 Motion B.V.: https://github.com/motiondivision/motion
+General naming conventions were consulted from:
 
-## Easing functions
-
-The easing curves in `src/lib/motion.js` use standard Robert Penner mathematical easing formulas, reimplemented in normalised `f(0)=0, f(1)=1` form.
-
-## Motion summary
-
-| File | Nature | Source relationship |
-|---|---|---|
-| `motion.js` | Original | naming conventions only |
-| `motion_compose.js` | Original | no outside source |
-| `motion_ports.js` | Derivative ports | five MIT libraries listed above |
-| `motion_ports_normalize.js` | Original integration code | category normalisation |
-| `motion_registry_runtime.js` | Original integration code | routes all registered motions into rendering |
+- AnimXYZ: https://github.com/ingram-projects/animxyz
+- Animate Plus: https://github.com/bendc/animateplus
+- Motion: https://github.com/motiondivision/motion
 
 ## Runtime dependencies
 
 | Package | Licence | Used for |
 |---|---|---|
 | Puppeteer | Apache-2.0 | headless Chrome frame capture |
-| FFmpeg system build | LGPL-2.1/GPL-2.0 depending on build | audio mix and video mux |
+| FFmpeg | LGPL-2.1/GPL-2.0 depending on build | audio mix and mux |
 | PyTorch and torchaudio | BSD-3-Clause | Chatterbox inference |
 | Chatterbox TTS | MIT | narration |
-| WhisperX | upstream licence applies | word-level alignment |
+| WhisperX | upstream licence applies | word alignment |
 | requests, PyYAML, NumPy, soundfile | Apache-2.0/MIT/BSD | tooling |
 
 ## Media
 
-No third-party media ships in the repository. Images, music and sound effects are fetched or supplied at build time and recorded in `content/assets.manifest.json`, then credited in `output/credits.txt`.
-
-Allowed media licences: Public Domain, PD-Mark, CC0, CC BY and US Government Work. `tools/validate_assets.py` blocks unsupported or undocumented media.
+No third-party media ships in the repository. Build-time assets are recorded in `content/assets.manifest.json` and credited in `output/credits.txt`.

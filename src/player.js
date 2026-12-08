@@ -14,11 +14,9 @@
     window.PROJECT = PROJ;
     const lw = PROJ.logical.w, lh = PROJ.logical.h;
     const ow = PROJ.output.w, oh = PROJ.output.h;
-    const scale = ow / lw;
     cv.width = ow; cv.height = oh;
     if (!RENDER) fitToWindow();
 
-    // Fonts: load before first draw so layout is correct.
     await Promise.all([
       document.fonts.load('400 108px "Anton"', 'AaZz0$'),
       document.fonts.load('400 48px "Anton"', 'AaZz0$'),
@@ -30,7 +28,8 @@
 
     TL = await fetchJson('../content/timeline.json', demoTimeline());
     TL.camera = makeCamera(TL);
-    TL.whipAt = makeWhip(TL);
+    TL.transitionAt = makeTransitions(TL);
+    TL.whipAt = TL.transitionAt; // backwards compatible name
 
     ASSETS = await ASSETLOADER.load('../content/assets.manifest.json');
     initExplainer(TL, ASSETS);
@@ -76,15 +75,21 @@
     };
   }
 
-  function makeWhip(tl) {
-    const whips=tl.beats.filter(b=>b.move==='scene'&&b.index>0).map((b,k)=>{
-      const halfDur=.14, mid=b.in - .04;
-      return {at:mid-halfDur,dur:halfDur*2,dir:k%2?1:-1};
-    });
-    return (time)=>{
-      for (const w of whips) {
-        if (time>=w.at&&time<=w.at+w.dur)
-          return {prog:(time-w.at)/w.dur, dir:w.dir};
+  // Scene changes now rotate through the MOTION transition set instead of one whip.
+  function makeTransitions(tl) {
+    const names = (window.MOTION && MOTION.TRANSITION_ROTATION) || ['whip'];
+    const list = tl.beats
+      .filter(b => b.move === 'scene' && b.index > 0)
+      .map((b, k) => {
+        const name = b.transition || names[k % names.length];
+        const dur = name === 'whip' ? .28 : name === 'flash' ? .22 : .42;
+        return { at: b.in - dur * .55, dur, name, dir: k % 2 ? 1 : -1, seed: 7 + b.index * 3 };
+      });
+    return (time) => {
+      for (const w of list) {
+        if (time >= w.at && time <= w.at + w.dur) {
+          return { prog: (time - w.at) / w.dur, dir: w.dir, name: w.name, seed: w.seed };
+        }
       }
       return null;
     };
@@ -92,13 +97,13 @@
 
   window.seek = function(time) {
     t = Math.max(0, Math.min(TL.duration, time));
-    const lw=PROJ.logical.w, lh=PROJ.logical.h;
+    const lw=PROJ.logical.w;
     const ow=cv.width, oh=cv.height, scale=ow/lw;
     ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1;
     ctx.globalCompositeOperation='source-over'; ctx.filter='none';
     ctx.clearRect(0,0,ow,oh);
     ctx.save(); ctx.scale(scale,scale);
-    explainer(ctx,lw,lh,t);
+    explainer(ctx,lw,PROJ.logical.h,t);
     ctx.restore();
     if (!RENDER) {
       document.getElementById('scrub').value=Math.round(t*1000);

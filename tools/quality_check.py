@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-render quality gate: collisions, safe area, timing, audio/timeline agreement."""
+"""Pre-render quality gate: collisions, safe area, timing, motion variety, audio/timeline agreement."""
 import json
 import pathlib
 import subprocess
@@ -30,12 +30,26 @@ def main():
     errors, warnings = [], []
 
     last_out = -1
+    used_moves = {}
+    prev_head = None
     for b in tl['beats']:
         if b['in'] < last_out - .001:
             errors.append(f"{b['id']}: starts before previous beat ends")
         if b['out'] <= b['in']:
             errors.append(f"{b['id']}: invalid duration")
         last_out = b['out']
+
+        # Motion variety: no photo entrance may repeat inside one video.
+        for p in b.get('photos', []):
+            m = p.get('move')
+            if m in used_moves:
+                errors.append(f"{b['id']}: photo entrance '{m}' already used in beat '{used_moves[m]}'")
+            else:
+                used_moves[m] = b['id']
+        hm = (b.get('headline') or {}).get('move')
+        if hm and hm == prev_head and not b.get('number'):
+            warnings.append(f"{b['id']}: headline entrance '{hm}' repeats the previous beat")
+        prev_head = hm
 
         h = b.get('headline')
         if h:
@@ -65,7 +79,8 @@ def main():
     for x in warnings: print('WARN ',x)
     for x in errors: print('ERROR',x)
     if errors: sys.exit(f'{len(errors)} blocking quality problem(s)')
-    print(f'Quality gate passed: {len(tl["beats"])} beats, {len(warnings)} non-blocking warning(s), duration {tl["duration"]:.2f}s')
+    print(f'Quality gate passed: {len(tl["beats"])} beats, {len(used_moves)} unique photo entrances, '
+          f'{len(warnings)} non-blocking warning(s), duration {tl["duration"]:.2f}s')
 
 
 if __name__=='__main__': main()

@@ -38,6 +38,8 @@
 
   function applyElementMotion(c, spec, t) {
     if (window.MOTION) {
+      // Generated moves ("auto:a12", "auto:c7") are registered on first use by the composer.
+      if (MOTION.resolve && spec.move) MOTION.resolve(spec.move);
       const tf = MOTION.element(spec, t);
       MOTION.apply(c, tf);
       return tf.alpha;
@@ -62,14 +64,13 @@
         move: p.move || b.entry || 'drop',
         at: p.at,
         dur: p.dur || (k ? .42 : .48),
-        ease: p.ease || 'outCubic',
+        ease: p.ease || null,
         dist: p.dist || (k ? 190 : 330),
         spin: p.spin == null ? (k ? .08 : .12) : p.spin,
         dir: p.dir || (b.index % 2 ? -1 : 1),
         emphasis: p.emphasis || (k ? null : { move: 'driftFloat', period: 4.8, amt: 2.6, cycles: 2 })
       }, t);
       if (alpha > 0) COLLAGE.drawSpr(c, spr);
-      // Tape appears after the photo settles, with its own paste motion.
       if (p.tape) {
         p.tape.forEach((tp, j) => {
           c.save();
@@ -91,17 +92,16 @@
     c.translate(b.headline.x, b.headline.y);
     c.rotate(b.headline.rot || 0);
     const isNumber = !!b.number;
-    const isTakeaway = b.index === TL.beats.length - 1;
-    const move = b.headline.move || (isNumber ? 'stampDown' : isTakeaway ? 'cardFlip' : (MOTION ? MOTION.HEADLINE_ROTATION[b.index % MOTION.HEADLINE_ROTATION.length] : 'stampDown'));
+    const move = b.headline.move || (isNumber ? 'stampDown' : 'slideDown');
     applyElementMotion(c, {
       move,
       at: b.headline.at,
       dur: isNumber ? .34 : .38,
-      ease: 'outBack',
+      ease: null,
       dist: isNumber ? 90 : 180,
       spin: isNumber ? .05 : .10,
       dir: b.index % 2 ? -1 : 1,
-      emphasis: isNumber ? { move: 'pulse', period: 1.8, amt: .012, cycles: 2 } : null
+      emphasis: isNumber ? { move: 'pulse', period: 1.8, amt: .012, cycles: 2 } : (b.headline.emphasis || null)
     }, t);
     COLLAGE.drawSpr(c, spr);
     if (spr.hl && b.highlight_at != null) {

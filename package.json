@@ -1,6 +1,6 @@
 {
   "name": "vbum-editorial-collage-explainer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Horizontal archival editorial-collage explainer renderer for GitHub + Colab.",
   "scripts": {
@@ -8,14 +8,15 @@
     "assets": "python tools/fetch_assets.py && python tools/validate_assets.py",
     "voice": "python tools/make_voice.py && python tools/align_voice.py",
     "timeline": "python tools/build_timeline.py",
+    "chrome:check": "bash tools/check_chrome.sh",
     "frames": "node tools/render_frames.js --out output/frames --fps 30",
     "audio": "python tools/mix_audio.py",
     "mux": "python tools/mux.py",
     "credits": "python tools/credits.py",
-    "render": "npm run plan && npm run assets && npm run voice && npm run timeline && npm run frames && npm run audio && npm run mux && npm run credits",
+    "render": "npm run plan && npm run assets && npm run voice && npm run timeline && npm run chrome:check && npm run frames && npm run audio && npm run mux && npm run credits",
     "check": "python tools/check_env.py"
   },
   "dependencies": {
-    "puppeteer": "^23.11.1"
+    "puppeteer": "^24.15.0"
   }
 }

@@ -7,7 +7,7 @@ Voice by Chatterbox. Only licensed archival images, licensed music and licensed 
 ## Defaults
 
 - Format: 16:9 horizontal only
-- Canvas: 1280x720 logical, 1920x1080 output, 30 fps
+- Canvas: 1280x720 logical, 1600x900 output, 30 fps
 - Voice: Chatterbox English (default voice)
 - Length: derived from final narration duration
 - Licence policy: Public Domain, CC0, CC BY, or equivalent commercial-safe
@@ -36,6 +36,24 @@ In 1956, moving cargo across an ocean cost more than almost anything else in tra
 ```
 
 Rules: English only, one sentence per beat where possible, 6-10 beats, no beat over ~9 s, `move: continuous` to build on the same scene, `move: scene` for a new time/place/reveal.
+
+## Motion library
+
+`src/lib/motion.js` gives the renderer **108 named motions** plus **30 easing curves**:
+
+| Group | Count | Examples |
+|---|---|---|
+| Entrances | 48 | slideLeft, drop, stackLand, flutterIn, tumbleIn, cornerPeel, tearOn, clipPin, developPrint, cardFlip, stampDown, whipIn |
+| Emphasis loops | 12 | pulse, heartbeat, headShake, wobble, jello, rubberBand, tada, driftFloat |
+| Exits | 10 | fadeOut, slideOutL, zoomOut, tumbleOut, sheetSlideOff, whipOut |
+| Scene transitions | 8 | whip, sheetUp, tearWipe, pageTurn, shutter, iris, flash, inkBleed |
+| Easings | 30 | outBack, outElastic, outBounce, inOutExpo, paperSettle |
+
+Every motion is a pure function of time, so frame-by-frame export stays deterministic.
+
+`tools/build_timeline.py` rotates through 20 photo entrances, 12 headline entrances and 8 transitions, so a normal 6-10 beat video never repeats a move. To force a move on one beat, set it in the timeline (for example `"move": "flutterIn"` on a photo, or `"transition": "pageTurn"` on a beat).
+
+Licensing: the library is original code. Its naming follows MIT-licensed projects (Magic Animations, AnimXYZ, Animate Plus, Motion). Animate.css was deliberately not used because v4 is under the Hippocratic License 2.1, not MIT. See `THIRD_PARTY_NOTICES.md`.
 
 ## Assets
 
@@ -79,4 +97,4 @@ The T4 speeds up Chatterbox and alignment. Canvas rendering in headless Chrome i
 
 ## Code licence
 
-Code is MIT. Third-party media are not covered by MIT. See `output/credits.txt`.
+Code is MIT. Third-party media are not covered by MIT. See `THIRD_PARTY_NOTICES.md` and `output/credits.txt`.

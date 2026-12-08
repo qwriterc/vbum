@@ -37,21 +37,39 @@ In 1956, moving cargo across an ocean cost more than almost anything else in tra
 
 Rules: English only, one sentence per beat where possible, 6-10 beats, no beat over ~9 s, `move: continuous` to build on the same scene, `move: scene` for a new time/place/reveal.
 
-## Motion library
+## Motion system
 
-`src/lib/motion.js` gives the renderer **78 named motions** plus **30 easing curves**:
+Two files, one system:
 
-| Group | Count | Examples |
-|---|---|---|
-| Entrances | 48 | slideLeft, drop, stackLand, flutterIn, tumbleIn, cornerPeel, tearOn, clipPin, developPrint, cardFlip, stampDown, whipIn |
-| Emphasis loops | 12 | pulse, heartbeat, headShake, wobble, jello, rubberBand, tada, driftFloat |
-| Exits | 10 | fadeOut, slideOutL, zoomOut, tumbleOut, sheetSlideOff, whipOut |
-| Scene transitions | 8 | whip, sheetUp, tearWipe, pageTurn, shutter, iris, flash, inkBleed |
-| Easings | 30 | outBack, outElastic, outBounce, inOutExpo, paperSettle |
+| File | What it gives |
+|---|---|
+| `src/lib/motion.js` | 48 authored entrances, 12 emphasis loops, 10 exits, 8 scene transitions, 30 easing curves |
+| `src/lib/motion_compose.js` | a layered composer plus 38 more authored entrances built on it |
 
-Every motion is a pure function of time, so frame-by-frame export stays deterministic.
+**86 authored entrances. 100,800 reachable generated combinations.**
 
-`tools/build_timeline.py` rotates through 20 photo entrances, 12 headline entrances and 8 transitions, so a normal 6-10 beat video never repeats a move. To force a move on one beat, set it in the timeline (for example `"move": "flutterIn"` on a photo, or `"transition": "pageTurn"` on a beat).
+The composer builds an entrance from six independent layers:
+
+| Layer | Options |
+|---|---|
+| axis — where it enters from | 12 (left, right, top, bottom, 4 diagonals, farLeft, farRight, deep, none) |
+| dynamic — how it travels | 10 (glide, snap, settle, bounce, spring, elastic, ease, rush, soft, heavy) |
+| spin — rotation on arrival | 7 |
+| scale — size on arrival | 6 |
+| skew — shear on arrival | 5 |
+| flutter — wobble while moving | 4 |
+
+`12 × 10 × 7 × 6 × 5 × 4 = 100,800`, every one deterministic and medium-true.
+
+```js
+MOTION.compose({ axis: 'bl', dynamic: 'settle', spin: 'tiltR', scale: 'swell' });
+MOTION.auto(42, true);                 // seeded, calmer variant
+MOTION.recipeName(MOTION.recipe(42));  // "bl+settle+tiltR+swell"
+```
+
+`tools/build_timeline.py` seeds itself from the project title, alternates authored and generated entrances, and **never reuses an entrance inside one video**. `tools/quality_check.py` fails the build if one repeats. Two different scripts therefore get visibly different motion design with no manual work.
+
+Preview everything: open `src/motion_gallery.html` in a browser. Full details in `docs/MOTION.md`.
 
 Licensing: the library is original code. Its naming follows MIT-licensed projects (Magic Animations, AnimXYZ, Animate Plus, Motion). Animate.css was deliberately not used because v4 is under the Hippocratic License 2.1, not MIT. See `THIRD_PARTY_NOTICES.md`.
 
@@ -75,6 +93,7 @@ npm run plan
 npm run assets
 npm run voice
 npm run timeline
+python tools/quality_check.py
 npm run frames
 npm run audio
 npm run mux

@@ -2,13 +2,30 @@
 //
 // motion.js defines its original banks as local constants. Later files extend MOTION.entries,
 // MOTION.emphasis and MOTION.exits, but the original enter/exit/emphasise runners still close over
-// those original local constants. Replace only the runners here so ported and composed moves are
+// those original local constants. Replace the runners here so ported and composed moves are
 // actually rendered instead of silently falling back to `drop` / `breathe` / `fadeOut`.
 (function () {
   'use strict';
   if (!window.MOTION) return;
   const M = window.MOTION;
   const clamp = M.clamp;
+
+  // motion_compose.js intentionally reuses M.compose as the recipe-to-function generator.
+  // Therefore runtime transform combination must be local here, not M.compose(tfA, tfB).
+  function mix(a, b) {
+    return {
+      dx: (a.dx || 0) + (b.dx || 0),
+      dy: (a.dy || 0) + (b.dy || 0),
+      da: (a.da || 0) + (b.da || 0),
+      ds: (a.ds == null ? 1 : a.ds) * (b.ds == null ? 1 : b.ds),
+      sx: (a.sx == null ? (a.ds == null ? 1 : a.ds) : a.sx) * (b.sx == null ? (b.ds == null ? 1 : b.ds) : b.sx),
+      sy: (a.sy == null ? (a.ds == null ? 1 : a.ds) : a.sy) * (b.sy == null ? (b.ds == null ? 1 : b.ds) : b.sy),
+      alpha: (a.alpha == null ? 1 : a.alpha) * (b.alpha == null ? 1 : b.alpha),
+      skx: (a.skx || 0) + (b.skx || 0),
+      sky: (a.sky || 0) + (b.sky || 0)
+    };
+  }
+  M.combine = M.combine || mix;
 
   M.enter = function (spec, t) {
     const dur = spec.dur || 0.34;
@@ -41,9 +58,9 @@
     let tf = M.enter(spec, t);
     if (spec.emphasis) {
       const es = Object.assign({ from: spec.at + (spec.dur || 0.34) }, spec.emphasis);
-      tf = M.compose(tf, M.emphasise(es, t));
+      tf = mix(tf, M.emphasise(es, t));
     }
-    if (spec.exit) tf = M.compose(tf, M.exit(spec.exit, t));
+    if (spec.exit) tf = mix(tf, M.exit(spec.exit, t));
     return tf;
   };
 })();

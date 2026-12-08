@@ -39,14 +39,39 @@ Rules: English only, one sentence per beat where possible, 6-10 beats, no beat o
 
 ## Motion system
 
-Two files, one system:
+Three source files, one registry (`window.MOTION`). Every move is a pure function of progress and returns a Canvas transform, so frame-by-frame export stays byte-stable.
 
-| File | What it gives |
-|---|---|
-| `src/lib/motion.js` | 48 authored entrances, 12 emphasis loops, 10 exits, 8 scene transitions, 30 easing curves |
-| `src/lib/motion_compose.js` | a layered composer plus 38 more authored entrances built on it |
+| File | Origin | What it gives |
+|---|---|---|
+| `src/lib/motion.js` | original | 48 entrances, 12 emphasis loops, 10 exits, 8 scene transitions, 30 easing curves |
+| `src/lib/motion_compose.js` | original | a six-layer composer, 38 more composed entrances, 100,800 reachable generated combinations |
+| `src/lib/motion_ports.js` | ported, MIT | 109 entrances, 18 emphasis loops, 11 exits translated from five MIT-licensed CSS libraries |
+| `src/lib/motion_ports_normalize.js` | original | keeps each ported move in one category and verifies the counts |
 
-**86 authored entrances. 100,800 reachable generated combinations.**
+### Totals
+
+| Category | Original | Ported (MIT) | Total |
+|---|---:|---:|---:|
+| Named entrances | 86 | 109 | **195** |
+| Emphasis loops | 12 | 18 | **30** |
+| Exits | 10 | 11 | **21** |
+| Scene transitions | 8 | 0 | **8** |
+| Easing curves | 30 | 0 | **30** |
+| Generated entrance combinations | 100,800 | 0 | **100,800** |
+
+### Ported libraries
+
+| Library | Version used | Licence | Prefix | Moves |
+|---|---|---|---|---:|
+| Animate.css | 3.7.2 (last MIT release) | MIT, Daniel Eden | `ac` | 55 |
+| Magic Animations | current `dist/magic.css` | MIT, Christian Pucci | `mg` | 29 |
+| Vivify | current `vivify.css` | MIT, Martin Knize | `vv` | 28 |
+| Tuesday | current `build/tuesday.css` | MIT, Shakr Media | `td` | 18 |
+| Woah.css | 1.0 | MIT, Joe Rezendes | `wh` | 8 |
+
+Animate.css 4.x is under the Hippocratic License 2.1 and is **not** used. Each ported move is a Canvas re-implementation of the published `@keyframes` stops (offsets, translate, scale, rotate, skew, opacity). The CSS files themselves are not shipped; `MOTION.portOf(name)` returns the source and licence of any ported move.
+
+### Composer
 
 The composer builds an entrance from six independent layers:
 
@@ -65,13 +90,16 @@ The composer builds an entrance from six independent layers:
 MOTION.compose({ axis: 'bl', dynamic: 'settle', spin: 'tiltR', scale: 'swell' });
 MOTION.auto(42, true);                 // seeded, calmer variant
 MOTION.recipeName(MOTION.recipe(42));  // "bl+settle+tiltR+swell"
+MOTION.portOf('acBounceIn');           // { name: 'Animate.css 3.7.2', licence: 'MIT', ... }
 ```
 
-`tools/build_timeline.py` seeds itself from the project title, alternates authored and generated entrances, and **never reuses an entrance inside one video**. `tools/quality_check.py` fails the build if one repeats. Two different scripts therefore get visibly different motion design with no manual work.
+### How the timeline uses it
 
-Preview everything: open `src/motion_gallery.html` in a browser. Full details in `docs/MOTION.md`.
+`tools/build_timeline.py` seeds itself from the project title and rotates the main photo entrance through three pools: original, ported (calm subset), generated. The secondary photo, headline, label, emphasis and scene transition each draw from their own rotation. **No entrance is reused inside one video**; `tools/quality_check.py` fails the build if one repeats. Two different scripts therefore get visibly different motion design with no manual work.
 
-Licensing: the library is original code. Its naming follows MIT-licensed projects (Magic Animations, AnimXYZ, Animate Plus, Motion). Animate.css was deliberately not used because v4 is under the Hippocratic License 2.1, not MIT. See `THIRD_PARTY_NOTICES.md`.
+Preview everything: open `src/motion_gallery.html` in a browser and switch between original, ported, emphasis, exit and generated views.
+
+Licensing: original files are MIT (this repo). Ported moves keep their upstream MIT notices in `THIRD_PARTY_NOTICES.md`.
 
 ## Assets
 

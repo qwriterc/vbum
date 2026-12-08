@@ -3,14 +3,14 @@
   "language": "en",
   "aspect": "16:9",
   "logical": { "w": 1280, "h": 720 },
-  "output": { "w": 1920, "h": 1080, "fps": 30 },
+  "output": { "w": 1600, "h": 900, "fps": 30 },
   "timing": {
-    "lead_in_s": 0.7,
-    "tail_out_s": 1.2,
-    "min_gap_between_beats_s": 0.12,
-    "max_gap_between_beats_s": 0.45,
+    "lead_in_s": 0.35,
+    "tail_out_s": 0.6,
+    "min_gap_between_beats_s": 0.08,
+    "max_gap_between_beats_s": 0.32,
     "hook_max_s": 2.0,
-    "takeaway_hold_s": 1.0,
+    "takeaway_hold_s": 0.6,
     "target_wpm": 150
   },
   "style": {
@@ -24,8 +24,8 @@
       "highlight": "rgba(255,226,38,0.84)"
     },
     "cutout_fps": 12,
-    "grain": 0.055,
-    "vignette": 0.42,
+    "grain": 0.045,
+    "vignette": 0.36,
     "parallax_depth": 3
   },
   "type": {
@@ -35,7 +35,9 @@
     "header_px": 30
   },
   "render": {
-    "device_scale": 1.5,
+    "device_scale": 1.25,
+    "capture_format": "jpeg",
+    "capture_quality": 92,
     "crf": 18,
     "prefer_nvenc": true,
     "frame_timeout_ms": 20000

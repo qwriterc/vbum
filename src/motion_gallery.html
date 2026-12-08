@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vbum motion gallery</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;700&display=block">
+<style>
+  body { margin:0; background:#14120f; color:#e8e2d4; font:14px/1.5 "Oswald",system-ui,sans-serif; }
+  header { padding:18px 22px; border-bottom:1px solid #2a2622; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font:400 26px "Anton"; margin:0; letter-spacing:.02em; }
+  .stat { opacity:.75; font-size:13px; }
+  button, select { background:#262220; color:#e8e2d4; border:1px solid #3a3430; border-radius:4px; padding:6px 12px; font:600 13px "Oswald"; cursor:pointer; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; padding:18px; }
+  .cell { background:#1d1a17; border:1px solid #2d2823; border-radius:6px; overflow:hidden; }
+  .cell canvas { display:block; width:100%; height:auto; background:#f0e9d9; }
+  .cap { padding:6px 8px; font-size:11.5px; letter-spacing:.03em; color:#cfc6b4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MOTION GALLERY</h1>
+  <span class="stat" id="stat"></span>
+  <select id="mode">
+    <option value="named">Authored moves</option>
+    <option value="auto">Generated combinations</option>
+  </select>
+  <button id="more">More</button>
+  <button id="replay">Replay</button>
+</header>
+<div id="grid"></div>
+
+<script src="lib/harness.js"></script>
+<script src="lib/motion.js"></script>
+<script src="lib/motion_compose.js"></script>
+<script>
+(function () {
+  const grid = document.getElementById('grid');
+  const stat = document.getElementById('stat');
+  const modeSel = document.getElementById('mode');
+  let autoStart = 0, cells = [], t0 = performance.now();
+
+  const named = MOTION.entryNames.filter(k => !k.startsWith('auto:'));
+  stat.textContent = named.length + ' authored entrances, ' +
+    MOTION.comboCount.toLocaleString() + ' generated combinations, ' +
+    MOTION.emphasisNames.length + ' emphasis, ' + MOTION.exitNames.length + ' exits, ' +
+    MOTION.transitionNames.length + ' transitions, ' + Object.keys(MOTION.ease).length + ' easings';
+
+  function card(label, fn) {
+    const wrap = document.createElement('div'); wrap.className = 'cell';
+    const cv = document.createElement('canvas'); cv.width = 380; cv.height = 240;
+    const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = label; cap.title = label;
+    wrap.appendChild(cv); wrap.appendChild(cap); grid.appendChild(wrap);
+    cells.push({ ctx: cv.getContext('2d'), fn: fn, w: cv.width, h: cv.height });
+  }
+
+  function build() {
+    grid.innerHTML = ''; cells = []; t0 = performance.now();
+    if (modeSel.value === 'named') {
+      named.forEach(n => card(n, MOTION.entries[n]));
+    } else {
+      for (let i = autoStart; i < autoStart + 48; i++) {
+        const fn = MOTION.auto(i, false);
+        card(MOTION.recipeName(fn.recipe), fn);
+      }
+    }
+  }
+
+  function drawCell(c, w, h, fn, u) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#f0e9d9'; c.fillRect(0, 0, w, h);
+    c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip();
+    c.translate(w / 2, h / 2);
+    const tf = fn(MOTION.clamp(u), { dist: 150, spin: 0.2, dir: 1 });
+    MOTION.apply(c, tf);
+    // a paper card stand-in
+    c.fillStyle = 'rgba(40,28,15,0.25)'; c.fillRect(-72, -46, 148, 96);
+    c.fillStyle = '#f8f5ee'; c.fillRect(-76, -50, 148, 96);
+    c.fillStyle = '#1a1816'; c.fillRect(-60, -34, 116, 46);
+    c.fillStyle = '#b8483a'; c.fillRect(-60, 18, 62, 10);
+    c.restore();
+  }
+
+  function loop() {
+    const u = ((performance.now() - t0) / 1000 % 2.2) / 1.1;
+    cells.forEach(cl => drawCell(cl.ctx, cl.w, cl.h, cl.fn, u));
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('more').onclick = () => { autoStart += 48; modeSel.value = 'auto'; build(); };
+  document.getElementById('replay').onclick = () => { t0 = performance.now(); };
+  modeSel.onchange = build;
+
+  build();
+  loop();
+})();
+</script>
+</body>
+</html>

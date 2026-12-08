@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Build a varied, non-overlapping editorial-collage timeline from the real voice durations.
 
-Motion selection uses the full motion system:
-  - 86 authored entrances (48 in motion.js + 38 in motion_compose.js)
-  - generated entrances "auto:aNN" / "auto:cNN" from the composer (100,800 reachable combos)
-Each video is seeded from its title, so two different scripts get different motion, and no
-entrance is ever used twice inside one video.
+Motion selection draws on three pools:
+  1. authored   - 86 moves written for this repo (motion.js + motion_compose.js)
+  2. ported     - 120 moves ported from five MIT-licensed libraries (motion_ports.js):
+                  Animate.css 3.7.2, Magic Animations, Vivify, Tuesday, Woah.css
+  3. generated  - 100,800 reachable combinations from the composer ("auto:aNN" / "auto:cNN")
+
+Each video is seeded from its title, so two scripts get different motion, and no entrance is
+ever used twice inside one video.
 """
 import json
 import pathlib
@@ -26,14 +29,13 @@ SCENES = {
     'takeaway': ((648, 388, 640, 395, -0.026), (640, 164,  0.000), (84,  632), {'x':   0, 'y': 0,  'z': 1.02}),
 }
 
-# Authored entrances from src/lib/motion.js (curated subset suitable for photos).
+# --- Pool 1: authored for this repo -----------------------------------------------------------
 BASE_MOVES = [
     'slideLeft', 'drop', 'slideRight', 'stackLand', 'zoomSnap', 'deckShuffle', 'pinboard',
     'flutterIn', 'tumbleIn', 'pasteDown', 'rollInLeft', 'cornerPeel', 'dollyIn', 'tearOn',
     'clipPin', 'swingIn', 'slideDiagBL', 'developPrint', 'rollInRight', 'tapeHinge',
     'dropHeavy', 'dropTilt', 'slideUp', 'slideDiagTR', 'pivotCorner', 'foldOpen', 'ghostIn', 'scanDown'
 ]
-# Authored entrances from src/lib/motion_compose.js (must match the NEW table exactly).
 COMPOSED_MOVES = [
     'driftLeftSettle', 'driftRightSettle', 'slamTop', 'slamBottom', 'springTL', 'springTR',
     'springBL', 'springBR', 'castLeft', 'castRight', 'flutterDrop', 'flutterRise', 'tossInL',
@@ -44,14 +46,87 @@ COMPOSED_MOVES = [
 ]
 AUTHORED = BASE_MOVES + COMPOSED_MOVES
 
+# --- Pool 2: ported from MIT-licensed libraries (src/lib/motion_ports.js) ----------------------
+# Animate.css 3.7.2 - MIT, (c) 2019 Daniel Eden
+PORT_ANIMATE = [
+    'acBounceIn', 'acBounceInDown', 'acBounceInUp', 'acBounceInLeft', 'acBounceInRight',
+    'acFadeIn', 'acFadeInDown', 'acFadeInDownBig', 'acFadeInLeft', 'acFadeInLeftBig',
+    'acFadeInRight', 'acFadeInRightBig', 'acFadeInUp', 'acFadeInUpBig',
+    'acFlipInX', 'acFlipInY', 'acLightSpeedInRight', 'acLightSpeedInLeft',
+    'acRotateIn', 'acRotateInDownLeft', 'acRotateInDownRight', 'acRotateInUpLeft',
+    'acRotateInUpRight', 'acRollIn', 'acJackInTheBox',
+    'acZoomIn', 'acZoomInDown', 'acZoomInLeft', 'acZoomInRight', 'acZoomInUp',
+    'acSlideInDown', 'acSlideInLeft', 'acSlideInRight', 'acSlideInUp'
+]
+# Magic Animations - MIT, (c) 2022 Christian Pucci
+PORT_MAGIC = [
+    'mgPuffIn', 'mgVanishIn', 'mgOpenDownLeft', 'mgOpenDownRight', 'mgOpenUpLeft', 'mgOpenUpRight',
+    'mgPerspectiveDown', 'mgPerspectiveUp', 'mgPerspectiveLeft', 'mgPerspectiveRight',
+    'mgRotateDown', 'mgRotateUp', 'mgRotateLeft', 'mgRotateRight',
+    'mgSlideDown', 'mgSlideUp', 'mgSlideLeft', 'mgSlideRight',
+    'mgFoolishIn', 'mgTwisterInDown', 'mgTwisterInUp', 'mgSwap', 'mgSwashIn', 'mgTinIn',
+    'mgBoingInUp', 'mgSpaceInDown', 'mgSpaceInUp', 'mgSpaceInLeft', 'mgSpaceInRight'
+]
+# Vivify - MIT, (c) 2017 Martin Knize
+PORT_VIVIFY = [
+    'vvPopIn', 'vvPopInTop', 'vvPopInBottom', 'vvPopInLeft', 'vvPopInRight',
+    'vvFadeInTop', 'vvFadeInBottom', 'vvFadeInLeft', 'vvFadeInRight',
+    'vvDropInTop', 'vvDropInBottom', 'vvFlipInX', 'vvFlipInY',
+    'vvRollInLeft', 'vvRollInRight', 'vvSwoopInLeft', 'vvSwoopInRight',
+    'vvShrinkIn', 'vvGrowIn', 'vvSpinIn',
+    'vvSlideInTop', 'vvSlideInBottom', 'vvSlideInLeft', 'vvSlideInRight'
+]
+# Tuesday - MIT, (c) 2015-2020 Shakr Media Co., Ltd.
+PORT_TUESDAY = [
+    'tdFadeIn', 'tdFadeInDown', 'tdFadeInUp', 'tdFadeInLeft', 'tdFadeInRight',
+    'tdExpandIn', 'tdExpandInBounce', 'tdShrinkIn', 'tdShrinkInBounce',
+    'tdStampIn', 'tdStampInSwing', 'tdSwingIn', 'tdHingeFlipIn',
+    'tdDropInLeft', 'tdDropInRight', 'tdPlopIn', 'tdPlopInDown', 'tdPlopInUp'
+]
+# Woah.css - MIT, (c) 2018 Joe Rezendes
+PORT_WOAH = ['whSpiralIn', 'whSlinky', 'whVortex', 'whTumbleDown']
+
+PORTED = PORT_ANIMATE + PORT_MAGIC + PORT_VIVIFY + PORT_TUESDAY + PORT_WOAH
+
+# Ported emphasis + exit moves, for reference and for the quality gate.
+PORT_EMPHASIS = [
+    'acBounce', 'acFlash', 'acPulse', 'acRubberBand', 'acShake', 'acHeadShake', 'acSwing',
+    'acTada', 'acWobble', 'acJello', 'acHeartBeat',
+    'vvPulsate', 'vvFlash', 'vvShakeX', 'vvShakeY',
+    'whPendulum', 'whRubberBounce', 'whJelly'
+]
+PORT_EXITS = [
+    'acFadeOut', 'acFadeOutDown', 'acFadeOutLeft', 'acFadeOutRight', 'acFadeOutUp',
+    'acZoomOut', 'acRotateOut', 'acRollOut', 'acHinge', 'acBounceOut', 'whSpiralOut'
+]
+
+# Calm ported moves that read well on a big archival photo (no wild spins).
+PORTED_CALM = [
+    'acFadeInUp', 'acFadeInDown', 'acFadeInLeft', 'acFadeInRight', 'acZoomIn', 'acSlideInLeft',
+    'acSlideInRight', 'acSlideInUp', 'acBounceIn',
+    'mgPuffIn', 'mgVanishIn', 'mgPerspectiveUp', 'mgPerspectiveDown', 'mgSwashIn',
+    'mgSpaceInUp', 'mgSpaceInDown', 'mgSlideLeft', 'mgSlideRight',
+    'vvPopIn', 'vvPopInTop', 'vvPopInBottom', 'vvFadeInTop', 'vvFadeInBottom',
+    'vvDropInTop', 'vvShrinkIn', 'vvGrowIn', 'vvSwoopInLeft', 'vvSwoopInRight',
+    'tdExpandIn', 'tdExpandInBounce', 'tdShrinkInBounce', 'tdStampIn', 'tdStampInSwing',
+    'tdSwingIn', 'tdPlopIn', 'tdPlopInDown', 'tdPlopInUp', 'tdDropInLeft', 'tdDropInRight'
+]
+
 HEADLINE_MOVES = [
     'stampDown', 'slideDown', 'popIn', 'scaleX', 'cardFlip', 'zoomSnap', 'tearOn', 'foldOpen',
     'fadeDown', 'pasteDown', 'whipIn', 'pressStamp', 'snapPopTop', 'leanInL', 'peelInR',
-    'elasticTop', 'softFall', 'foldInV', 'leanInR', 'scaleY'
+    'elasticTop', 'softFall', 'foldInV', 'leanInR', 'scaleY',
+    # ported headline treatments
+    'tdStampIn', 'tdStampInSwing', 'tdExpandInBounce', 'tdShrinkInBounce', 'tdPlopIn',
+    'acFadeInDown', 'acFadeInUp', 'acZoomIn', 'acFlipInX', 'acLightSpeedInLeft',
+    'mgPuffIn', 'mgVanishIn', 'mgSwashIn', 'mgTinIn', 'vvPopInTop', 'vvPopIn'
 ]
-LABEL_MOVES = ['tearOn', 'leanInL', 'fadeUp', 'pasteDown', 'scaleX', 'softRise', 'peelInL', 'slideLeft']
+LABEL_MOVES = [
+    'tearOn', 'leanInL', 'fadeUp', 'pasteDown', 'scaleX', 'softRise', 'peelInL', 'slideLeft',
+    'tdFadeInUp', 'tdFadeInLeft', 'vvFadeInBottom', 'acFadeInUp', 'acFadeInLeft'
+]
 TRANSITIONS = ['whip', 'sheetUp', 'tearWipe', 'pageTurn', 'shutter', 'iris', 'flash', 'inkBleed']
-EMPHASIS = ['driftFloat', 'breathe', 'swing', 'driftFloat', 'breathe']
+EMPHASIS = ['driftFloat', 'breathe', 'acPulse', 'driftFloat', 'whPendulum', 'breathe', 'acHeartBeat']
 
 
 def words(s):
@@ -74,35 +149,55 @@ def find_phrase_time(beat_text, phrase, start, duration):
 
 
 class MotionPicker:
-    """Hands out entrances that never repeat inside one video."""
+    """Hands out entrances that never repeat inside one video.
+
+    Cycles the three pools so consecutive beats differ in KIND, not only in name:
+      beat 0 authored, beat 1 ported-calm, beat 2 generated-calm, beat 3 authored, ...
+    """
 
     def __init__(self, seed):
         self.seed = seed
         self.used = set()
-        self.cursor = seed % len(AUTHORED)
+        self.cursor_a = seed % len(AUTHORED)
+        self.cursor_p = seed % len(PORTED_CALM)
+        self.cursor_any = seed % len(PORTED)
         self.auto_n = seed % 5000
+        self.origin = {}
+
+    def _take(self, pool, cursor_attr, stride, origin):
+        cur = getattr(self, cursor_attr)
+        for _ in range(len(pool)):
+            m = pool[cur % len(pool)]
+            cur += stride
+            if m not in self.used:
+                setattr(self, cursor_attr, cur)
+                self.used.add(m)
+                self.origin[m] = origin
+                return m
+        setattr(self, cursor_attr, cur)
+        return None
 
     def authored(self):
-        for _ in range(len(AUTHORED)):
-            m = AUTHORED[self.cursor % len(AUTHORED)]
-            self.cursor += 7  # stride 7 is coprime with the list length, so it visits everything
-            if m not in self.used:
-                self.used.add(m)
-                return m
-        return self.generated(calm=True)
+        return self._take(AUTHORED, 'cursor_a', 7, 'authored') or self.generated(True)
+
+    def ported(self):
+        return self._take(PORTED_CALM, 'cursor_p', 5, 'ported') or self.generated(True)
+
+    def ported_any(self):
+        return self._take(PORTED, 'cursor_any', 11, 'ported') or self.generated(False)
 
     def generated(self, calm):
         self.auto_n += 1
         m = f"auto:{'c' if calm else 'a'}{self.auto_n}"
         self.used.add(m)
+        self.origin[m] = 'generated'
         return m
 
     def main_photo(self, i):
-        # Alternate authored and calm generated moves so neighbouring beats differ in kind.
-        return self.authored() if i % 2 == 0 else self.generated(calm=True)
+        return [self.authored, self.ported, lambda: self.generated(True)][i % 3]()
 
-    def secondary_photo(self):
-        return self.generated(calm=False)
+    def secondary_photo(self, i):
+        return self.ported_any() if i % 2 else self.generated(False)
 
 
 def main():
@@ -144,17 +239,24 @@ def main():
             x, y = px + ox, py + oy
             ww, hh = int(pw * scale), int(ph * scale)
             rot = pr + (0 if k == 0 else (-.075 if i % 2 else .07))
+            mv = main_move if k == 0 else picker.secondary_photo(i)
             photos.append({
                 'id': aid,
                 'at': round(start - .10 + k * .16, 4),
                 'x': round(x, 2), 'y': round(y, 2),
                 'w': ww, 'h': hh, 'rot': round(rot, 4),
-                'move': main_move if k == 0 else picker.secondary_photo(),
+                'move': mv,
+                'move_origin': picker.origin.get(mv, 'generated'),
                 'dur': round(.44 + (i % 3) * .04 + k * .05, 3),
                 'dist': 240 + (i % 4) * 55,
                 'spin': round((-.12 if i % 2 else .12) * (1 if k == 0 else .7), 3),
                 'dir': -1 if i % 2 else 1,
-                'emphasis': {'move': EMPHASIS[i % len(EMPHASIS)], 'period': 4.2 + (i % 3) * .6, 'amt': 2.4 if EMPHASIS[i % len(EMPHASIS)] == 'driftFloat' else .01, 'cycles': 2} if k == 0 else None,
+                'emphasis': {
+                    'move': EMPHASIS[i % len(EMPHASIS)],
+                    'period': 4.2 + (i % 3) * .6,
+                    'amt': 2.4 if EMPHASIS[i % len(EMPHASIS)] == 'driftFloat' else .01,
+                    'cycles': 2
+                } if k == 0 else None,
                 'tape': [[-ww * .33, -hh * .49, -.09], [ww * .33, -hh * .49, .07]] if k == 0 else [[0, -hh * .50, .02]]
             })
 
@@ -162,7 +264,8 @@ def main():
         headline_text = b.get('number') or b.get('onscreen', '').upper()
         headline_at = start + (.18 if i else .28)
         hi_at, hi_dur = find_phrase_time(b.get('narration', ''), b.get('highlight'), start, d)
-        head_move = 'stampDown' if num else HEADLINE_MOVES[(head_off + i * 3) % len(HEADLINE_MOVES)]
+        head_move = ('stampDown' if i % 2 == 0 else 'tdStampIn') if num \
+            else HEADLINE_MOVES[(head_off + i * 3) % len(HEADLINE_MOVES)]
 
         arrows = []
         if photos and not num:
@@ -179,6 +282,7 @@ def main():
             'id': beat_id,
             'move': b.get('move', 'continuous'),
             'entry': main_move,
+            'entry_origin': picker.origin.get(main_move, 'generated'),
             'transition': TRANSITIONS[(seed + i) % len(TRANSITIONS)] if scene_cut else None,
             'in': round(start, 4), 'out': round(end, 4),
             'narration': b['narration'], 'number': num,
@@ -193,7 +297,11 @@ def main():
             'highlight': b.get('highlight'),
             'highlight_at': round(hi_at, 4),
             'highlight_dur': round(hi_dur, 4),
-            'sublabel': {'text': b['sublabel'], 'x': lx, 'y': ly, 'at': round(start + min(.48, d * .32), 4), 'move': LABEL_MOVES[i % len(LABEL_MOVES)]} if b.get('sublabel') else None,
+            'sublabel': {
+                'text': b['sublabel'], 'x': lx, 'y': ly,
+                'at': round(start + min(.48, d * .32), 4),
+                'move': LABEL_MOVES[i % len(LABEL_MOVES)]
+            } if b.get('sublabel') else None,
             'arrows': arrows,
             'ring': {'x': hx, 'y': hy + 8, 'rx': 158, 'ry': 64, 'at': round(headline_at + .24, 4), 'dur': .46} if num else None,
             'cam': cam,
@@ -202,6 +310,7 @@ def main():
         out.append(item)
         cur = end
 
+    total_named = len(AUTHORED) + len(PORTED) + len(PORT_EMPHASIS) + len(PORT_EXITS)
     tl = {
         'title': cfg['title'],
         'header': 'ARCHIVAL COLLAGE EXPLAINER',
@@ -209,21 +318,35 @@ def main():
         'fps': cfg['output']['fps'],
         'motion_library': {
             'seed': seed,
-            'authored_entrances': 86,
+            'authored_entrances': len(AUTHORED),
+            'ported_entrances': len(PORTED),
+            'ported_emphasis': len(PORT_EMPHASIS),
+            'ported_exits': len(PORT_EXITS),
+            'named_total': total_named,
             'generated_combinations': 100800,
-            'emphasis': 12, 'exits': 10, 'transitions': 8, 'easings': 30,
-            'source': 'src/lib/motion.js + src/lib/motion_compose.js'
+            'transitions': len(TRANSITIONS),
+            'easings': 30,
+            'sources': [
+                'src/lib/motion.js (original)',
+                'src/lib/motion_compose.js (original composer)',
+                'src/lib/motion_ports.js (MIT ports: Animate.css 3.7.2, Magic, Vivify, Tuesday, Woah.css)'
+            ]
         },
         'beats': out
     }
     (ROOT / 'content/timeline.json').write_text(json.dumps(tl, indent=2))
+
     print('duration', tl['duration'])
     for bb in out:
         sec = [p['move'] for p in bb['photos'][1:]]
-        print(f"  {bb['id']:<10} photo:{bb['entry']:<18} headline:{bb['headline']['move']:<12}"
+        print(f"  {bb['id']:<10} photo:{bb['entry']:<20} [{bb['entry_origin']:<9}]"
+              f" headline:{bb['headline']['move']:<16}"
               + (f" second:{sec[0]}" if sec else '')
               + (f" transition:{bb['transition']}" if bb['transition'] else ''))
-    print('motion: 86 authored entrances + 100,800 generated combos, 12 emphasis, 10 exits, 8 transitions, 30 easings')
+    print(f"motion pools: {len(AUTHORED)} authored + {len(PORTED)} ported entrances "
+          f"({len(PORT_EMPHASIS)} ported emphasis, {len(PORT_EXITS)} ported exits) "
+          f"+ 100,800 generated combos")
+    print(f"named moves in repo: {total_named}")
 
 
 if __name__ == '__main__':

@@ -16,6 +16,8 @@ jobs:
         run: for f in config/*.json; do python -m json.tool "$f" >/dev/null && echo "ok $f"; done
       - name: JS syntax check
         run: for f in src/*.js src/lib/*.js tools/*.js; do node --check "$f" && echo "ok $f"; done
+      - name: Motion registry check
+        run: node tools/check_motion.js
       - name: Python syntax check
         run: python -m py_compile tools/*.py && echo "python ok"
       - name: Parse test script into beats

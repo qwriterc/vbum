@@ -39,7 +39,7 @@ Rules: English only, one sentence per beat where possible, 6-10 beats, no beat o
 
 ## Motion library
 
-`src/lib/motion.js` gives the renderer **108 named motions** plus **30 easing curves**:
+`src/lib/motion.js` gives the renderer **78 named motions** plus **30 easing curves**:
 
 | Group | Count | Examples |
 |---|---|---|

@@ -17,7 +17,16 @@ SCENES = {
     'spread':   ((680, 392, 720, 430,  0.018), (348, 152, -0.020), (78,  630), {'x': -58, 'y': -4, 'z': 1.08}),
     'takeaway': ((648, 388, 640, 395, -0.026), (640, 164,  0.000), (84,  632), {'x':   0, 'y': 0,  'z': 1.02}),
 }
-MOVES = ['slide_left', 'drop', 'slide_right', 'push_up', 'snap_zoom', 'deck_shuffle', 'pinboard']
+
+# These names are implemented in src/lib/motion.js. Keep this list long enough that
+# a normal 6-10 beat video does not visually repeat a paper entrance.
+MOVES = [
+    'slideLeft', 'drop', 'slideRight', 'stackLand', 'zoomSnap', 'deckShuffle', 'pinboard',
+    'flutterIn', 'tumbleIn', 'pasteDown', 'rollInLeft', 'cornerPeel', 'dollyIn', 'tearOn',
+    'clipPin', 'swingIn', 'slideDiagBL', 'developPrint', 'rollInRight', 'tapeHinge'
+]
+HEADLINE_MOVES = ['stampDown', 'slideDown', 'popIn', 'scaleX', 'cardFlip', 'zoomSnap', 'tearOn', 'foldOpen', 'fadeDown', 'spinIn', 'pasteDown', 'whipIn']
+TRANSITIONS = ['whip', 'sheetUp', 'tearWipe', 'pageTurn', 'shutter', 'iris', 'flash', 'inkBleed']
 
 
 def words(s):
@@ -25,7 +34,6 @@ def words(s):
 
 
 def find_phrase_time(beat_text, phrase, start, duration):
-    """Fallback phrase timing using word positions inside the beat duration."""
     if not phrase:
         return start + min(0.55, duration * 0.35), 0.45
     toks = [t.lower().strip(".,;:!?'") for t in words(beat_text)]
@@ -38,16 +46,6 @@ def find_phrase_time(beat_text, phrase, start, duration):
             b = start + duration * ((i + len(target)) / max(1, len(toks)))
             return max(start, a - 0.04), max(0.35, b - a + 0.12)
     return start + min(0.65, duration * 0.45), 0.55
-
-
-def from_point(x, y, move, i):
-    if move == 'slide_left': return [x - 330, y + 30]
-    if move == 'slide_right': return [x + 330, y - 20]
-    if move == 'push_up': return [x, y + 260]
-    if move == 'snap_zoom': return [x + (80 if i % 2 else -80), y + 60]
-    if move == 'deck_shuffle': return [x - 170, y + 140]
-    if move == 'pinboard': return [x + 80, y - 240]
-    return [x, y - 260]
 
 
 def main():
@@ -79,7 +77,6 @@ def main():
 
         photos = []
         for k, aid in enumerate(b.get('assets', [])[:2]):
-            # Never place support photo on top of hero: make it smaller and offset like a real desk collage.
             scale = 1.0 if k == 0 else .58
             ox = 0 if k == 0 else (-245 if i % 2 else 245)
             oy = 0 if k == 0 else (140 if role not in ('hook', 'event') else 168)
@@ -90,9 +87,13 @@ def main():
                 'id': aid,
                 'at': round(start - .10 + k * .16, 4),
                 'x': round(x, 2), 'y': round(y, 2),
-                'from': from_point(x, y, move if k == 0 else 'deck_shuffle', i),
                 'w': ww, 'h': hh, 'rot': round(rot, 4),
-                'move': move if k == 0 else 'deck_shuffle',
+                'move': move if k == 0 else MOVES[(i + 5) % len(MOVES)],
+                'dur': round(.44 + (i % 3) * .04 + k * .05, 3),
+                'ease': ['outCubic', 'outBack', 'outQuint', 'outElastic'][i % 4],
+                'dist': 260 + (i % 4) * 55,
+                'spin': round((-.12 if i % 2 else .12) * (1 if k == 0 else .7), 3),
+                'dir': -1 if i % 2 else 1,
                 'tape': [[-ww * .33, -hh * .49, -.09], [ww * .33, -hh * .49, .07]] if k == 0 else [[0, -hh * .50, .02]]
             })
 
@@ -103,7 +104,6 @@ def main():
 
         arrows = []
         if photos and not num:
-            # Connect headline/idea to the actual hero photo bounds, not a fixed generic arrow.
             arrows.append({
                 'at': round(start + min(.75, d * .35), 4),
                 'dur': round(max(.45, min(.90, d * .22)), 3),
@@ -117,19 +117,21 @@ def main():
             'id': beat_id,
             'move': b.get('move', 'continuous'),
             'entry': move,
+            'transition': TRANSITIONS[i % len(TRANSITIONS)] if scene_cut else None,
             'in': round(start, 4), 'out': round(end, 4),
             'narration': b['narration'], 'number': num,
             'photos': photos,
             'headline': {
                 'text': headline_text, 'x': hx, 'y': hy, 'rot': hr,
                 'at': round(headline_at, 4),
+                'move': HEADLINE_MOVES[i % len(HEADLINE_MOVES)] if not num else 'stampDown',
                 'invert': i == 0 or i == n - 1 or role == 'event',
                 'torn': [0, 1, 0, 1]
             },
             'highlight': b.get('highlight'),
             'highlight_at': round(hi_at, 4),
             'highlight_dur': round(hi_dur, 4),
-            'sublabel': {'text': b['sublabel'], 'x': lx, 'y': ly, 'at': round(start + min(.48, d * .32), 4)} if b.get('sublabel') else None,
+            'sublabel': {'text': b['sublabel'], 'x': lx, 'y': ly, 'at': round(start + min(.48, d * .32), 4), 'move': MOVES[(i + 9) % len(MOVES)]} if b.get('sublabel') else None,
             'arrows': arrows,
             'ring': {'x': hx, 'y': hy + 8, 'rx': 158, 'ry': 64, 'at': round(headline_at + .24, 4), 'dur': .46} if num else None,
             'cam': cam,
@@ -143,11 +145,20 @@ def main():
         'header': 'ARCHIVAL COLLAGE EXPLAINER',
         'duration': round(cur + tail, 4),
         'fps': cfg['output']['fps'],
+        'motion_library': {
+            'entries_available': 48,
+            'entry_rotation_used': len(MOVES),
+            'headline_rotation_used': len(HEADLINE_MOVES),
+            'transitions_available': 8,
+            'transitions_used': TRANSITIONS,
+            'source': 'src/lib/motion.js'
+        },
         'beats': out
     }
     (ROOT / 'content/timeline.json').write_text(json.dumps(tl, indent=2))
     print('duration', tl['duration'])
     print('beats', ', '.join(f"{b['id']}:{b['entry']}" for b in out))
+    print('motion: 48 entries, 12 emphasis, 10 exits, 8 transitions, 30 easings')
 
 if __name__ == '__main__':
     main()

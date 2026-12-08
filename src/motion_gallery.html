@@ -2,124 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>vbum motion gallery</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;700&display=block">
 <style>
-  body { margin:0; background:#14120f; color:#e8e2d4; font:14px/1.5 "Oswald",system-ui,sans-serif; }
-  header { padding:18px 22px; border-bottom:1px solid #2a2622; display:flex; gap:16px; align-items:center; flex-wrap:wrap; position:sticky; top:0; background:#14120f; z-index:2; }
-  h1 { font:400 26px "Anton"; margin:0; letter-spacing:.02em; }
-  .stat { opacity:.75; font-size:13px; max-width:760px; }
-  button, select { background:#262220; color:#e8e2d4; border:1px solid #3a3430; border-radius:4px; padding:6px 12px; font:600 13px "Oswald"; cursor:pointer; }
-  button:hover, select:hover { background:#332e2a; }
-  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; padding:18px; }
-  .cell { background:#1d1a17; border:1px solid #2d2823; border-radius:6px; overflow:hidden; }
-  .cell canvas { display:block; width:100%; height:auto; background:#f0e9d9; }
-  .cap { padding:6px 8px; font-size:11.5px; letter-spacing:.03em; color:#cfc6b4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .src { color:#b8483a; margin-right:5px; font-weight:700; }
+body{margin:0;background:#14120f;color:#e8e2d4;font:14px/1.5 Oswald,system-ui,sans-serif}header{padding:18px 22px;border-bottom:1px solid #2a2622;display:flex;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:#14120f;z-index:2}h1{font:400 26px Anton;margin:0}.stat{opacity:.75;font-size:13px;max-width:780px}button,select{background:#262220;color:#e8e2d4;border:1px solid #3a3430;border-radius:4px;padding:6px 12px;font:600 13px Oswald;cursor:pointer}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;padding:18px}.cell{background:#1d1a17;border:1px solid #2d2823;border-radius:6px;overflow:hidden}.cell canvas{display:block;width:100%;height:auto;background:#f0e9d9}.cap{padding:6px 8px;font-size:11.5px;color:#cfc6b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.src{color:#d45b49;margin-right:5px;font-weight:700}
 </style>
 </head>
 <body>
-<header>
-  <h1>MOTION GALLERY</h1>
-  <span class="stat" id="stat"></span>
-  <select id="mode">
-    <option value="all">All named entrances</option>
-    <option value="original">Original entrances</option>
-    <option value="ported">MIT-ported entrances</option>
-    <option value="emphasis">Emphasis loops</option>
-    <option value="exits">Exits</option>
-    <option value="auto">Generated combinations</option>
-  </select>
-  <button id="more">More generated</button>
-  <button id="replay">Replay</button>
-</header>
+<header><h1>MOTION GALLERY</h1><span class="stat" id="stat"></span><select id="mode"><option value="all">All named entrances</option><option value="original">Original entrances</option><option value="ported">MIT-ported entrances</option><option value="emphasis">Emphasis loops</option><option value="exits">Exits</option><option value="auto">Generated combinations</option></select><button id="more">More generated</button><button id="replay">Replay</button></header>
 <div id="grid"></div>
-
 <script src="lib/harness.js"></script>
 <script src="lib/motion.js"></script>
 <script src="lib/motion_compose.js"></script>
 <script src="lib/motion_ports.js"></script>
+<script src="lib/motion_ports_normalize.js"></script>
+<script src="lib/motion_registry_runtime.js"></script>
 <script>
-(function () {
-  const grid = document.getElementById('grid');
-  const stat = document.getElementById('stat');
-  const modeSel = document.getElementById('mode');
-  let autoStart = 0, cells = [], t0 = performance.now();
-
-  const allEntries = Object.keys(MOTION.entries || {}).filter(k => !k.startsWith('auto:')).sort();
-  const ported = allEntries.filter(k => MOTION.portOf && MOTION.portOf(k));
-  const original = allEntries.filter(k => !(MOTION.portOf && MOTION.portOf(k)));
-  const emphasis = Object.keys(MOTION.emphasis || {}).sort();
-  const exits = Object.keys(MOTION.exits || {}).sort();
-  const ports = MOTION.portCounts || { entrances: 0, emphasis: 0, exits: 0, total: 0 };
-
-  stat.textContent = allEntries.length + ' named entrances (' + original.length + ' original + ' + ported.length + ' MIT-ported), ' +
-    emphasis.length + ' emphasis, ' + exits.length + ' exits, ' +
-    (MOTION.transitionNames || []).length + ' transitions, ' + Object.keys(MOTION.ease || {}).length + ' easings, ' +
-    (MOTION.comboCount || 0).toLocaleString() + ' generated combinations. Ported moves total: ' + ports.total + '.';
-
-  function sourcePrefix(name) {
-    const src = MOTION.portOf && MOTION.portOf(name);
-    if (!src) return '<span class="src">original</span>';
-    return '<span class="src">' + src.name.replace('Animate.css ', 'AC ') + '</span>';
-  }
-
-  function card(label, fn, kind) {
-    const wrap = document.createElement('div'); wrap.className = 'cell';
-    const cv = document.createElement('canvas'); cv.width = 380; cv.height = 240;
-    const cap = document.createElement('div'); cap.className = 'cap'; cap.innerHTML = sourcePrefix(label) + label; cap.title = (kind ? kind + ': ' : '') + label;
-    wrap.appendChild(cv); wrap.appendChild(cap); grid.appendChild(wrap);
-    cells.push({ ctx: cv.getContext('2d'), fn: fn, w: cv.width, h: cv.height, kind: kind || 'entry' });
-  }
-
-  function build() {
-    grid.innerHTML = ''; cells = []; t0 = performance.now();
-    const mode = modeSel.value;
-    if (mode === 'auto') {
-      for (let i = autoStart; i < autoStart + 60; i++) {
-        const fn = MOTION.auto(i, false);
-        card(MOTION.recipeName(fn.recipe), fn, 'entry');
-      }
-      return;
-    }
-    let list = allEntries, bank = MOTION.entries, kind = 'entry';
-    if (mode === 'original') list = original;
-    if (mode === 'ported') list = ported;
-    if (mode === 'emphasis') { list = emphasis; bank = MOTION.emphasis; kind = 'emphasis'; }
-    if (mode === 'exits') { list = exits; bank = MOTION.exits; kind = 'exit'; }
-    list.forEach(n => card(n, bank[n], kind));
-  }
-
-  function drawCell(c, w, h, fn, u, kind) {
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = '#f0e9d9'; c.fillRect(0, 0, w, h);
-    c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip();
-    c.translate(w / 2, h / 2);
-    let tf;
-    if (kind === 'exit') tf = fn(MOTION.clamp(u), { dist: 150, spin: 0.2, dir: 1 });
-    else if (kind === 'emphasis') tf = fn(MOTION.clamp(u), { amt: 0.08, dist: 150, spin: 0.2, dir: 1 });
-    else tf = fn(MOTION.clamp(u), { dist: 150, spin: 0.2, dir: 1 });
-    MOTION.apply(c, tf);
-    c.fillStyle = 'rgba(40,28,15,0.25)'; c.fillRect(-72, -46, 148, 96);
-    c.fillStyle = '#f8f5ee'; c.fillRect(-76, -50, 148, 96);
-    c.fillStyle = '#1a1816'; c.fillRect(-60, -34, 116, 46);
-    c.fillStyle = '#b8483a'; c.fillRect(-60, 18, 62, 10);
-    c.restore();
-  }
-
-  function loop() {
-    const raw = ((performance.now() - t0) / 1000 % 2.2) / 1.1;
-    const u = raw > 1 ? 1 : raw;
-    cells.forEach(cl => drawCell(cl.ctx, cl.w, cl.h, cl.fn, u, cl.kind));
-    requestAnimationFrame(loop);
-  }
-
-  document.getElementById('more').onclick = () => { autoStart += 60; modeSel.value = 'auto'; build(); };
-  document.getElementById('replay').onclick = () => { t0 = performance.now(); };
-  modeSel.onchange = build;
-
-  build();
-  loop();
+(function(){
+const grid=document.getElementById('grid'),stat=document.getElementById('stat'),modeSel=document.getElementById('mode');let autoStart=0,cells=[],t0=performance.now();
+const entries=Object.keys(MOTION.entries||{}).filter(k=>!k.startsWith('auto:')).sort();
+const isPort=n=>!!(MOTION.portOf&&MOTION.portOf(n));
+const ported=entries.filter(isPort),original=entries.filter(n=>!isPort(n));
+const emphasis=Object.keys(MOTION.emphasis||{}).sort(),exits=Object.keys(MOTION.exits||{}).sort();
+const ports=MOTION.portCounts||{entrances:0,emphasis:0,exits:0,total:0};
+stat.textContent=`${entries.length} named entrances (${original.length} original + ${ported.length} MIT-ported), ${emphasis.length} emphasis, ${exits.length} exits, ${(MOTION.transitionNames||[]).length} transitions, ${Object.keys(MOTION.ease||{}).length} easings, ${(MOTION.comboCount||0).toLocaleString()} generated. Ported total: ${ports.total}.`;
+function prefix(name){const s=MOTION.portOf&&MOTION.portOf(name);return s?`<span class="src">${s.name.replace('Animate.css ','AC ')}</span>`:'<span class="src">original</span>'}
+function card(label,fn,kind){const wrap=document.createElement('div');wrap.className='cell';const cv=document.createElement('canvas');cv.width=380;cv.height=240;const cap=document.createElement('div');cap.className='cap';cap.innerHTML=prefix(label)+label;cap.title=`${kind}: ${label}`;wrap.append(cv,cap);grid.appendChild(wrap);cells.push({ctx:cv.getContext('2d'),fn,w:cv.width,h:cv.height,kind})}
+function build(){grid.innerHTML='';cells=[];t0=performance.now();const mode=modeSel.value;if(mode==='auto'){for(let i=autoStart;i<autoStart+60;i++){const fn=MOTION.auto(i,false);card(MOTION.recipeName(fn.recipe),fn,'entry')}return}let list=entries,bank=MOTION.entries,kind='entry';if(mode==='original')list=original;if(mode==='ported')list=ported;if(mode==='emphasis'){list=emphasis;bank=MOTION.emphasis;kind='emphasis'}if(mode==='exits'){list=exits;bank=MOTION.exits;kind='exit'}list.forEach(n=>card(n,bank[n],kind))}
+function draw(x){const c=x.ctx,w=x.w,h=x.h,raw=((performance.now()-t0)/1000%2.2)/1.1,u=raw>1?1:raw;c.setTransform(1,0,0,1,0,0);c.fillStyle='#f0e9d9';c.fillRect(0,0,w,h);c.save();c.beginPath();c.rect(0,0,w,h);c.clip();c.translate(w/2,h/2);let tf=x.fn(MOTION.clamp(u),{dist:150,spin:.2,dir:1,amt:.05});MOTION.apply(c,tf);c.fillStyle='rgba(40,28,15,.25)';c.fillRect(-72,-46,148,96);c.fillStyle='#f8f5ee';c.fillRect(-76,-50,148,96);c.fillStyle='#1a1816';c.fillRect(-60,-34,116,46);c.fillStyle='#b8483a';c.fillRect(-60,18,62,10);c.restore()}
+function loop(){cells.forEach(draw);requestAnimationFrame(loop)}
+document.getElementById('more').onclick=()=>{autoStart+=60;modeSel.value='auto';build()};document.getElementById('replay').onclick=()=>{t0=performance.now()};modeSel.onchange=build;build();loop();
 })();
 </script>
 </body>
